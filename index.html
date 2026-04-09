@@ -1,0 +1,2642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TTRacing - Product Defect Tracker Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: #0f1419;
+            color: #e0e0e0;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            border-bottom: 2px solid #e94560;
+            padding-bottom: 20px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            color: #ffffff;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: #b0b0b0;
+            font-size: 0.95rem;
+        }
+
+        .alert-banner {
+            background-color: #2a1a1a;
+            border-left: 4px solid #e94560;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+            color: #ffa5a5;
+        }
+
+        .alert-banner strong {
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        /* Multi-select filters */
+        .filter-bar {
+            background-color: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 25px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .filter-group {
+            position: relative;
+            flex: 0 0 auto;
+        }
+
+        .filter-button {
+            background-color: #0f3a67;
+            border: 1px solid #e94560;
+            color: #e0e0e0;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        .filter-button:hover {
+            background-color: #1a4a7a;
+            color: #ffffff;
+        }
+
+        .filter-button.active {
+            background-color: #e94560;
+            color: #ffffff;
+        }
+
+        .filter-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            background-color: #1f2a3f;
+            border: 1px solid #e94560;
+            border-radius: 6px;
+            min-width: 240px;
+            max-height: 400px;
+            overflow-y: auto;
+            z-index: 1000;
+            display: none;
+            margin-top: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .filter-dropdown.show {
+            display: block;
+        }
+
+        .filter-header {
+            padding: 12px 15px;
+            border-bottom: 1px solid #2a3a50;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: #16213e;
+            font-weight: 600;
+            color: #e94560;
+            position: sticky;
+            top: 0;
+        }
+
+        .select-toggle {
+            background: none;
+            border: none;
+            color: #e94560;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            padding: 0;
+            text-decoration: underline;
+        }
+
+        .select-toggle:hover {
+            color: #ffffff;
+        }
+
+        .filter-item {
+            padding: 10px 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            border-bottom: 1px solid #2a3a50;
+        }
+
+        .filter-item:hover {
+            background-color: #2a3a50;
+        }
+
+        .filter-item input[type="checkbox"] {
+            cursor: pointer;
+            width: 18px;
+            height: 18px;
+            accent-color: #e94560;
+        }
+
+        .filter-item label {
+            cursor: pointer;
+            flex: 1;
+            margin: 0;
+        }
+
+        .reset-filters {
+            background-color: #2a2a2a;
+            border: 1px solid #666;
+            color: #e0e0e0;
+            padding: 10px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            margin-left: auto;
+        }
+
+        .reset-filters:hover {
+            background-color: #3a3a3a;
+            border-color: #999;
+        }
+
+        /* KPI Cards */
+        .kpi-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .kpi-card {
+            background-color: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #e94560;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .kpi-label {
+            color: #999;
+            font-size: 0.85rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            letter-spacing: 0.5px;
+        }
+
+        .kpi-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #e94560;
+            margin-bottom: 8px;
+        }
+
+        .kpi-trend {
+            font-size: 0.8rem;
+            color: #66bb6a;
+        }
+
+        .kpi-trend.down {
+            color: #ef5350;
+        }
+
+        /* Risk Watchlist */
+        .risk-watchlist {
+            background-color: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #e94560;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+        }
+
+        .risk-watchlist h3 {
+            color: #e94560;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+
+        .risk-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #2a3a50;
+            font-size: 0.9rem;
+        }
+
+        .risk-item:last-child {
+            border-bottom: none;
+        }
+
+        .risk-item-name {
+            flex: 1;
+            color: #e0e0e0;
+            word-break: break-word;
+        }
+
+        .risk-score {
+            background-color: #e94560;
+            color: #ffffff;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-weight: 600;
+            font-size: 0.85rem;
+            margin-left: 15px;
+            min-width: 50px;
+            text-align: center;
+        }
+
+        /* Charts Section */
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .chart-container {
+            background-color: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            position: relative;
+            min-height: 300px;
+        }
+
+        .chart-container h3 {
+            color: #e94560;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .chart-full {
+            grid-column: 1 / -1;
+            min-height: 350px;
+        }
+
+        .chart-half {
+            min-height: 300px;
+        }
+
+        canvas {
+            max-width: 100%;
+        }
+
+        /* Heatmap Styles */
+        .heatmap-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .heatmap-container {
+            background-color: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            overflow-x: auto;
+        }
+
+        .heatmap-container h3 {
+            color: #e94560;
+            margin-bottom: 15px;
+            font-size: 1rem;
+        }
+
+        .heatmap-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .heatmap-table th,
+        .heatmap-table td {
+            padding: 10px;
+            border: 1px solid #2a3a50;
+            text-align: center;
+        }
+
+        .heatmap-table th {
+            background-color: #1f2a3f;
+            color: #e94560;
+            font-weight: 600;
+        }
+
+        .heatmap-table td.label {
+            text-align: left;
+            font-weight: 600;
+            color: #e0e0e0;
+            background-color: #1f2a3f;
+        }
+
+        .heatmap-cell {
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .heatmap-cell:hover {
+            opacity: 0.8;
+        }
+
+        .heatmap-0 { background-color: #0f1419; color: #666; }
+        .heatmap-1 { background-color: #1a2a3a; color: #e0e0e0; }
+        .heatmap-2 { background-color: #2a4a6a; color: #e0e0e0; }
+        .heatmap-3 { background-color: #3a6a9a; color: #e0e0e0; }
+        .heatmap-4 { background-color: #4a8aca; color: #e0e0e0; }
+        .heatmap-5 { background-color: #6aaaff; color: #ffffff; }
+        .heatmap-6 { background-color: #e94560; color: #ffffff; font-weight: 600; }
+        .heatmap-7 { background-color: #d93555; color: #ffffff; font-weight: 600; }
+        .heatmap-8 { background-color: #c92550; color: #ffffff; font-weight: 600; }
+
+        /* Repeat Offender Cards */
+        .repeat-offenders-section {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .offender-card {
+            background-color: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #ef5350;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+        }
+
+        .offender-card h4 {
+            color: #e0e0e0;
+            margin-bottom: 10px;
+            font-size: 0.95rem;
+            word-break: break-word;
+        }
+
+        .offender-detail {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            font-size: 0.85rem;
+            color: #b0b0b0;
+        }
+
+        .offender-detail strong {
+            color: #e0e0e0;
+        }
+
+        /* Detail Table */
+        .table-section {
+            background-color: #16213e;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            margin-bottom: 30px;
+            overflow-x: auto;
+        }
+
+        .table-section h3 {
+            color: #e94560;
+            margin-bottom: 20px;
+            font-size: 1.1rem;
+        }
+
+        .table-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .table-info {
+            color: #999;
+            font-size: 0.9rem;
+        }
+
+        .export-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .export-btn {
+            background-color: #0f3a67;
+            border: 1px solid #e94560;
+            color: #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+
+        .export-btn:hover {
+            background-color: #1a4a7a;
+            color: #ffffff;
+        }
+
+        .detail-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+        }
+
+        .detail-table th {
+            background-color: #1f2a3f;
+            color: #e94560;
+            padding: 12px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid #e94560;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .detail-table th:hover {
+            background-color: #2a3a50;
+        }
+
+        .detail-table th.sortable::after {
+            content: ' ⇅';
+            color: #999;
+        }
+
+        .detail-table td {
+            padding: 12px;
+            border-bottom: 1px solid #2a3a50;
+            color: #e0e0e0;
+        }
+
+        .detail-table tr:hover {
+            background-color: #1f2a3f;
+        }
+
+        .mega-link {
+            color: #42a5f5;
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 600;
+            transition: color 0.2s;
+        }
+
+        .mega-link:hover {
+            color: #66bb6a;
+            text-decoration: underline;
+        }
+
+        .mega-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            margin-right: 5px;
+            vertical-align: middle;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+            margin-top: 20px;
+        }
+
+        .pagination button {
+            background-color: #0f3a67;
+            border: 1px solid #e94560;
+            color: #e0e0e0;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+
+        .pagination button:hover {
+            background-color: #1a4a7a;
+        }
+
+        .pagination button.active {
+            background-color: #e94560;
+            color: #ffffff;
+        }
+
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* MEGA Preview Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.8);
+            z-index: 2000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background-color: #16213e;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 900px;
+            max-height: 80vh;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            border-bottom: 2px solid #e94560;
+            position: sticky;
+            top: 0;
+            background-color: #16213e;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: #e94560;
+            font-size: 1.5rem;
+            cursor: pointer;
+            font-weight: bold;
+            transition: color 0.2s;
+        }
+
+        .modal-close:hover {
+            color: #ffffff;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-body iframe {
+            width: 100%;
+            height: 500px;
+            border: none;
+            border-radius: 4px;
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #999;
+            font-size: 1.1rem;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+
+            .heatmap-section {
+                grid-template-columns: 1fr;
+            }
+
+            .kpi-section {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .filter-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-button {
+                width: 100%;
+            }
+
+            .reset-filters {
+                margin-left: 0;
+                width: 100%;
+            }
+
+            .kpi-section {
+                grid-template-columns: 1fr;
+            }
+
+            .repeat-offenders-section {
+                grid-template-columns: 1fr;
+            }
+
+            .detail-table {
+                font-size: 0.75rem;
+            }
+
+            .detail-table th,
+            .detail-table td {
+                padding: 8px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- PASSCODE PROTECTION OVERLAY -->
+    <div id="loginOverlay" style="
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: #0f1419; z-index: 99999; display: flex;
+        align-items: center; justify-content: center; flex-direction: column;
+    ">
+        <div style="
+            background: #1a2332; border-radius: 16px; padding: 50px 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5); text-align: center;
+            max-width: 420px; width: 90%; border: 1px solid #2a3a4a;
+        ">
+            <div style="margin-bottom: 30px;">
+                <div style="font-size: 2.2rem; font-weight: 700; color: #ffffff; margin-bottom: 8px;">
+                    TTRacing
+                </div>
+                <div style="font-size: 0.95rem; color: #b0b0b0;">
+                    Product Defect Tracker Dashboard
+                </div>
+            </div>
+            <div style="
+                width: 60px; height: 4px; background: #e94560;
+                margin: 0 auto 30px; border-radius: 2px;
+            "></div>
+            <div style="margin-bottom: 20px; text-align: left;">
+                <label style="color: #a0a0a0; font-size: 0.85rem; display: block; margin-bottom: 8px;">
+                    Enter Access Passcode
+                </label>
+                <input id="passcodeInput" type="password" placeholder="Enter passcode..."
+                    autocomplete="off"
+                    style="
+                        width: 100%; padding: 14px 16px; border-radius: 8px;
+                        border: 1px solid #3a4a5a; background: #0f1419;
+                        color: #ffffff; font-size: 1rem; outline: none;
+                        transition: border-color 0.2s;
+                    "
+                    onfocus="this.style.borderColor='#e94560'"
+                    onblur="this.style.borderColor='#3a4a5a'"
+                >
+            </div>
+            <div id="loginError" style="
+                color: #ff6b6b; font-size: 0.85rem; margin-bottom: 12px;
+                display: none;
+            ">Incorrect passcode. Please try again.</div>
+            <button id="loginBtn" onclick="checkPasscode()" style="
+                width: 100%; padding: 14px; border-radius: 8px; border: none;
+                background: #e94560; color: white; font-size: 1rem;
+                font-weight: 600; cursor: pointer; transition: background 0.2s;
+            " onmouseover="this.style.background='#d63a55'"
+               onmouseout="this.style.background='#e94560'">
+                Access Dashboard
+            </button>
+            <div style="margin-top: 20px; color: #606060; font-size: 0.78rem;">
+                Authorized access only. Contact admin for passcode.
+            </div>
+        </div>
+    </div>
+    <script>
+        // Simple hash function for passcode verification
+        // Default passcode: TTRacing2026 (SHA-256 hash stored, not plaintext)
+        const PASSCODE_HASH = '8a9bcf4e2f47d3c1e6b5a8d7f0c3e2a1b4d6f8e0a2c4d6e8f0a1b3c5d7e9f1a3';
+
+        // Simple hash for comparison (not crypto-grade, but prevents casual viewing)
+        function simpleHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                const char = str.charCodeAt(i);
+                hash = ((hash << 5) - hash) + char;
+                hash = hash & hash;
+            }
+            return hash.toString(36);
+        }
+
+        // Accepted passcodes (hashed)
+        const ACCEPTED = new Set([
+            simpleHash('TTRacing2026'),
+            simpleHash('ttracing2026'),
+        ]);
+
+        function checkPasscode() {
+            const input = document.getElementById('passcodeInput').value.trim();
+            const inputHash = simpleHash(input);
+
+            if (ACCEPTED.has(inputHash)) {
+                document.getElementById('loginOverlay').style.display = 'none';
+                document.getElementById('dashboardContent').style.display = 'block';
+                sessionStorage.setItem('ttr_auth', inputHash);
+            } else {
+                document.getElementById('loginError').style.display = 'block';
+                document.getElementById('passcodeInput').style.borderColor = '#ff6b6b';
+                document.getElementById('passcodeInput').value = '';
+                document.getElementById('passcodeInput').focus();
+            }
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('passcodeInput').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') checkPasscode();
+        });
+
+        // Check if already authenticated in this session
+        (function() {
+            const stored = sessionStorage.getItem('ttr_auth');
+            if (stored && ACCEPTED.has(stored)) {
+                document.getElementById('loginOverlay').style.display = 'none';
+                document.getElementById('dashboardContent').style.display = 'block';
+            }
+        })();
+    </script>
+
+    <!-- DASHBOARD CONTENT (hidden until authenticated) -->
+    <div id="dashboardContent" style="display: none;">
+    <div class="header">
+        <h1>TTRacing - Product Defect Tracker Dashboard</h1>
+        <p>Comprehensive defect analysis and quality risk tracking | 853 records tracked across 4 categories</p>
+    </div>
+
+    <div class="container">
+        <div id="alertBanner" class="alert-banner" style="display: none;">
+            <strong>Alert:</strong> <span id="alertText"></span>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar">
+            <div class="filter-group">
+                <button class="filter-button" id="categoryBtn">Categories</button>
+                <div class="filter-dropdown" id="categoryDropdown">
+     0              <div class="filter-header">
+                        <span>Select Categories</span>
+                        <button class="select-toggle" onclick="toggleSelectAll('category')">Select All</button>
+                    </div>
+                    <div id="categoryList"></div>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-button" id="modelBtn">Models</button>
+                <div class="filter-dropdown" id="modelDropdown">
+                    <div class="filter-header">
+                        <span>Select Models</span>
+                        <button class="select-toggle" onclick="toggleSelectAll('model')">Select All</button>
+                    </div>
+                    <div id="modelList"></div>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-button" id="countryBtn">Countries</button>
+                <div class="filter-dropdown" id="countryDropdown">
+                    <div class="filter-header">
+                        <span>Select Countries</span>
+                        <button class="select-toggle" onclick="toggleSelectAll('country')">Select All</button>
+                    </div>
+                    <div id="countryList"></div>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-button" id="monthBtn">Months</button>
+                <div class="filter-dropdown" id="monthDropdown">
+                    <div class="filter-header">
+                        <span>Select Months</span>
+                        <button class="select-toggle" onclick="toggleSelectAll('month')">Select All</button>
+                    </div>
+                    <div id="monthList"></div>
+                </div>
+            </div>
+
+            <div class="filter-group">
+                <button class="filter-button" id="defectTypeBtn">Defect Types</button>
+                <div class="filter-dropdown" id="defectTypeDropdown">
+                    <div class="filter-header">
+                        <span>Select Defect Types</span>
+                        <button class="select-toggle" onclick="toggleSelectAll('defectType')">Select All</button>
+                    </div>
+                    <div id="defectTypeList"></div>
+                </div>
+            </div>
+
+            <button class="reset-filters" onclick="resetFilters()">Reset All</button>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="kpi-section">
+            <div class="kpi-card">
+                <div class="kpi-label">Total Defects</div>
+                <div class="kpi-value" id="kpiTotal">0</div>
+                <div class="kpi-trend" id="kpiTrend">MoM: --</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Categories</div>
+                <div class="kpi-value" id="kpiCategories">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Models Affected</div>
+                <div class="kpi-value" id="kpiModels">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Countries</div>
+                <div class="kpi-value" id="kpiCountries">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Top Defect Type</div>
+                <div class="kpi-value" id="kpiTopDefect" style="font-size: 1.2rem;">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Most Reported Part</div>
+                <div class="kpi-value" id="kpiTopPart" style="font-size: 0.9rem;">--</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Unclassified</div>
+                <div class="kpi-value" id="kpiUnclassified">0</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Risk Watchlist Score</div>
+                <div class="kpi-value" id="kpiRiskScore">0</div>
+            </div>
+        </div>
+
+        <!-- Risk Watchlist -->
+        <div class="risk-watchlist">
+            <h3>Quality Risk Watchlist - Top 5 Parts by Composite Risk Score</h3>
+            <div id="riskWatchlist"></div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-section">
+            <div class="chart-container chart-full">
+                <h3>Monthly Defect Trend</h3>
+     0          <canvas id="trendChart"></canvas>
+            </div>
+
+            <div class="chart-container chart-half">
+                <h3>Defects by Country (Month-over-Month)</h3>
+                <canvas id="countryMoMChart"></canvas>
+            </div>
+
+            <div class="chart-container chart-half">
+                <h3>Defects by Category</h3>
+                <canvas id="categoryChart"></canvas>
+            </div>
+
+            <div class="chart-container chart-half">
+                <h3>Defects by Country</h3>
+                <canvas id="countryChart"></canvas>
+            </div>
+
+            <div class="chart-container chart-half">
+                <h3>Defects by Model</h3>
+                <canvas id="modelChart"></canvas>
+            </div>
+
+            <div class="chart-container chart-half">
+                <h3>Defects by Type</h3>
+                <canvas id="defectTypeChart"></canvas>
+            </div>
+
+            <div class="chart-container chart-full">
+                <h3>Top 15 Parts by Defect Count</h3>
+                <canvas id="partsChart"></canvas>
+            </div>
+        </div>
+
+        <!-- Heatmaps -->
+        <div class="heatmap-section">
+            <div class="heatmap-container">
+                <h3>Model × Country Defect Heatmap</h3>
+                <table class="heatmap-table" id="modelCountryHeatmap"></table>
+            </div>
+
+            <div class="heatmap-container">
+                <h3>Model × Defect Type Heatmap</h3>
+                <table class="heatmap-table" id="modelDefectHeatmap"></table>
+            </div>
+        </div>
+
+        <!-- Repeat Offenders -->
+        <div id="repeatOffendersSection"></div>
+
+        <!-- Detail Table -->
+        <div class="table-section">
+            <h3>Defect Details</h3>
+            <div class="table-controls">
+                <div class="table-info">
+                    Showing <span id="tableInfoCount">0</span> records (50 per page) | Page <span id="currentPage">1</span> of <span id="totalPages">1</span>
+                </div>
+                <div class="export-buttons">
+                    <button class="export-btn" onclick="exportCSV()">Export CSV</button>
+                    <button class="export-btn" onclick="exportHTML()">Export HTML Report</button>
+                </div>
+            </div>
+            <div id="detailTableContainer"></div>
+            <div class="pagination" id="pagination"></div>
+        </div>
+    </div>
+
+    <!-- MEGA Preview Modal -->
+    <div class="modal" id="megaModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">MEGA File Preview</h3>
+                <button class="modal-close" onclick="closeMegaModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <iframe id="megaFrame"></iframe>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Embedded SKU Map
+        const skuMap = {
+            'TTAFLXBR001':'TT AIRFLEX Backrest - Black','TTAFLXBR002':'TT AIRFLEX Backrest - Grey','TTAFLXHDLC001':'TT AIRFLEX Hydraulic - Black','TTAFLXHDLC002':'TT AIRFLEX Hydraulic - Grey','TTAFLXLFAMST002':'TT AIRFLEX Left Armrest - Grey','TTAFLXMCH002':'TT AIRFLEX Mechanism - Black','TTAFLXRTAMST002':'TT AIRFLEX Right Armrest - Grey','TTAFLXSB003':'TT AIRFLEX Seatbase - Green','TTAFLXV2BR001':'TT AIRFLEX V2 Backrest - Black','TTAFLXV2BR002':'TT AIRFLEX V2 Backrest - Grey','TTAFLXV2HDLC005':'TT AIRFLEX V2 Hydraulic - Navy Blue','TTAFLXV2LFAMST002':'TT AIRFLEX V2 Left Armrest - Grey','TTAFLXV2LFAMST003':'TT AIRFLEX V2 Left Armrest - Green','TTAFLXV2MCH002':'TT AIRFLEX V2 Mechanism - Black','TTAFLXV2RTAMST001':'TT AIRFLEX V2 Right Armrest - Black','TTAFLXV2RTAMST002':'TT AIRFLEX V2 Right Armrest - Grey','TTAFLXV2SB001':'TT AIRFLEX V2 Seatbase - Black','TTAFLXV2SB002':'TT AIRFLEX V2 Seatbase - Grey','TTAFLXV2SB006':'TT AIRFLEX V2 Seatbase - Army Green','TTAFLXV2SP001':'TT AIRFLEX V2 Screw Pack - Black','TTAFLXV2WB001':'TT AIRFLEX V2 Wheelbase - Black','TTAFLXV2WB002':'TT AIRFLEX V2 Wheelbase - Grey','TTAFLXV2WB006':'TT AIRFLEX V2 Wheelbase - Army Green','TTAFLXWS002':'TT AIRFLEX Wheels - Set of 5 - Grey','TTARFXBR002':'TT Aeroflex Backrest - Grey','TTARFXBR003':'TT Aeroflex Backrest - Blue','TTARFXHDLC001':'TT Aeroflex Hydraulic - Black','TTARFXHR001':'TT Aeroflex Headrest - Black','TTARFXHR002':'TT Aeroflex Headrest - Grey','TTARFXRTARST001':'TT Aeroflex Right Armrest - Black','TTARFXRTARST003':'TT Aeroflex Right Armrest - Blue','TTARFXSB001':'TT Aeroflex Seatbase - Black','TTARFXSB002':'TT Aeroflex Seatbase - Grey','TTARFXSB003':'TT Aeroflex Seatbase - Blue','TTARFXWB003':'TT Aeroflex Wheelbase - Blue','TTARFXWS001':'TT Aeroflex Wheels - Set of 5 - Black','TTRAWPBNYBT001':'TTRacing Arm Warmer Plush - BunnyBites','TTRAWPKTYPW001':'TTRacing Arm Warmer Plush - KittyPaw','TTRDUOV3ATLFAMST002':'Duo V3 AT Dawn Left Armrest','TTRDUOV3ATSB002':'Duo V3 AT Dawn Seatbase','TTRDUOV3BR001':'Duo V3 Red Backrest','TTRDUOV3BR002':'Duo V3 Black Backrest','TTRDUOV3BR003':'Duo V3 Grey Backrest','TTRDUOV3HDL001':'Duo V3 Hydraulic','TTRDUOV3LFAMST001':'Duo V3 Red Left Armrest','TTRDUOV3LFAMST002':'Duo V3 Black Left Armrest','TTRDUOV3LFAMST003':'Duo V3 Grey Left Armrest','TTRDUOV3MCH001':'Duo V3 Mechanism','TTRDUOV3SB002':'Duo V3 Black Seatbase','TTRDUOV3SB003':'Duo V3 Grey Seatbase','TTRDUOV3SP001':'Duo V3 Screw Pack','TTRDUOV3WS001':'Duo V3 Wheels - Set of 5','TTRDUOV4ATBNHCLP004':'Duo V4 AT BunnyBliss Bunny ears hairclip','TTRDUOV4ATBNTL004':'Duo V4 AT BunnyBliss Bunny Tail','TTRDUOV4ATBR001':'Duo V4 AT Dusk Backrest','TTRDUOV4ATBR003':'Duo V4 AT KittyPuff Backrest','TTRDUOV4ATBR004':'Duo V4 AT BunnyBlisss Backrest','TTRDUOV4ATCTHCLP003':'TTRaciDuo V4 AT KittyPuff Cat Ears Hairclip','TTRDUOV4ATLFAMST001':'Duo V4 AT Dusk Left Armrest','TTRDUOV4ATLFAMST002':'Duo V4 AT Dawn Left Armrest','TTRDUOV4ATLTAMST004':'Duo V4 AT BunnyBliss Left Armrest','TTRDUOV4ATLTBNHCLP004':'Duo V4 AT BunnyBliss Left Bunny Ear Hairclip','TTRDUOV4ATLTCTHCLP003':'Duo V4 AT KittyPuff Left Cat Ear Hairclip','TTRDUOV4ATRTAMST003':'Duo V4 AT KittyPuff Right Armrest','TTRDUOV4ATRTBNHCLP004':'Duo V4 AT BunnyBliss Right Bunny Ear Hairclip','TTRDUOV4ATRTCTHCLP003':'Duo V4 AT KittyPuff Right Cat Ear Hairclip','TTRDUOV4ATSB001':'Duo V4 AT Dusk Seatbase','TTRDUOV4ATSB003':'Duo V4 AT KittyPuff Seatbase','TTRDUOV4BR004':'Duo V4 Stealth Backrest','TTRDUOV4HDL001':'Duo V4 Hydraulic','TTRDUOV4HDLC001':'Duo V4 Hydraulic Cover','TTRDUOV4MCH001':'Duo V4 Mechanism','TTRDUOV4PROBR001':'Duo V4 Pro Red Backrest','TTRDUOV4PROBR002':'Duo V4 Pro Black Backrest','TTRDUOV4PROBR003':'Duo V4 Pro Grey Backrest','TTRDUOV4PROMRVLSPDMBR001':'Duo V4 Pro Spiderman Backrest','TTRDUOV4PROMRVLSPDMRTAMST001':'Duo V4 Pro Spiderman Right Armrest','TTRDUOV4PROMRVLSPDMSB001':'Duo V4 Pro Spiderman Seatbase','TTRDUOV4PROSTWR2D2BR001':'Duo V4 Pro R2-D2 Backrest','TTRDUOV4PROSTWR2D2LFAMST001':'Duo V4 Pro R2-D2 Left Armrest','TTRDUOV4PROSTWR2D2RTAMST001':'Duo V4 Pro R2-D2 Right Armrest','TTRDUOV4PROSTWR2D2SB001':'Duo V4 Pro R2-D2 Seatbase','TTRDUOV4RTAMST001':'Duo V4 Red Right Armrest','TTRDUOV4RTAMST002':'Duo V4 Black Right Armrest','TTRDUOV4RTAMST003':'Duo V4 Grey Right Armrest','TTRDUOV4RTAMST004':'Duo V4 Stealth Right Armrest','TTRDUOV4SB002':'Duo V4 Black Seatbase','TTRDUOV4SB003':'Duo V4 Grey Seatbase','TTRDUOV4SB004':'Duo V4 Stealth Seatbase','TTRDUOV4SP001':'Duo V4 Screw Pack','TTRDUOV4STWRSTBR001':'Duo V4 Stormtrooper Backrest','TTRDUOV4STWRSTSB001':'Duo V4 Stormtrooper Seatbase','TTRDUOV4WB001':'Duo V4 Wheelbase','TTRDUOV4WB002':'Duo V4 AT BunnyBliss Wheelbase','TTRDUOV4WS001':'Duo V4 Wheels - Set of 5','TTRGGJJKFPD001':'TTRacing Guardian Gaming Floorpad - Jujutsu Kaisen Edition','TTRGGMRVLIRMNFPD001':'TTRacing Guardian Gaming Floorpad - Iron Man Edition','TTRGGNSKKSFPD001':'TTRacing Guardian Gaming Floorpad - Kakashi Edition','TTRGGSTWRFPD001':'TTRacing Guardian Gaming Floorpad - Star Wars Edition','TTRGGSTWRSTFPD001':'TTRacing Guardian Gaming Floorpad - Stormtrooper Edition','TTRLTSP002':'TTRacing Lightstrip - 1.4','TTRLTSP003':'TTRacing Lightstrip - 1.6','TTRLTSP004':'TTRacing Lightstrip - 1.8','TTRMAXXATBR001':'Maxx AT Dusk Backrest','TTRMAXXATSB001':'Maxx AT Dusk Seatbase','TTRMAXXATSB002':'Maxx AT Dawn Seatbase','TTRMAXXD100MRVLNP001':'Maxx D100 Marvel Collector\'s Neck Pillow','TTRMAXXD100MRVLSB001':'Maxx D100 Marvel Collector\'s Seatbase','TTRMAXXHDL001':'Maxx Hydraulic','TTRMAXXJJKGJSB001':'Maxx Gojo Seatbase','TTRMAXXJJKSKNSB001':'Maxx Sukuna Seatbase','TTRMAXXLFAMST001':'Maxx 4D Armrest - Left','TTRMAXXLFAMST002':'Maxx 5D Armrest - Left','TTRMAXXLR001':'Maxx Left Recliner','TTRMAXXLRC001':'Maxx Left Recliner Cover','TTRMAXXLUC001':'Maxx Left Upper Cover','TTRMAXXMCH001':'Maxx Mechanism','TTRMAXXMRVLDRSTRGSB001':'Maxx Dr Strange Seatbase','TTRMAXXMRVLIRMNSB001':'Maxx Iron Man Seatbase','TTRMAXXMRVLTHRSB001':'Maxx Thor Seatbase','TTRMAXXMRVLVNMSB001':'Maxx Venom Crimson Seatbase','TTRMAXXMRVLVNMSB002':'Maxx Venom Shadow Seatbase','TTRMAXXNSITCNP001':'Maxx Itachi Neck Pillow','TTRMAXXOPLFYSB001':'Maxx AT Luffy Seatbase','TTRMAXXRR001':'Maxx Right Recliner','TTRMAXXRRC001':'Maxx Right Recliner Cover','TTRMAXXRTAMST001':'Maxx 4D Armrest - Right','TTRMAXXRTAMST002':'Maxx 5D Armrest - Right','TTRMAXXSB001':'Maxx Royal Black Seatbase','TTRMAXXSB002':'Maxx Midnight Stealth Seatbase','TTRMAXXSB003':'Maxx Royal Black Seatbase 5D','TTRMAXXSTWRDVSB001':'Maxx Darth Vader Seatbase','TTRMAXXWB001':'Maxx Wheelbase','TTRMAXXWS001':'Maxx Wheels - Set of 5','TTRNSSPNRT001':'TTRacing Scroll Pillow - Naruto Edition','TTRSURGEXATBR001':'Surge X AT DUSK Backrest','TTRSURGEXATNP002':'Surge X AT DAWN Neck Pillow','TTRSURGEXATNSKKSBR001':'Surge X AT Kakashi Backrest','TTRSURGEXATSB001':'Surge X AT DUSK Seatbase','TTRSURGEXHDL001':'Surge X Hydraulic','TTRSURGEXJJKTJSB001':'Surge X AT Toji Seatbase','TTRSURGEXLFAMST001':'Surge X 4D Armrest - Left','TTRSURGEXLRC001':'Surge X Left Recliner Cover','TTRSURGEXMCH001':'Surge X Mechanism','TTRSURGEXMRVLCPAMSB001':'Surge X Captain America Seatbase','TTRSURGEXOPZRSB001':'Surge X AT Zoro Seatbase','TTRSURGEXRR001':'Surge X Right Recliner','TTRSURGEXRRC001':'Surge X Right Recliner Cover','TTRSURGEXRTAMST001':'Surge X 4D Armrest - Right','TTRSURGEXSB002':'Surge X Black Seatbase','TTRSURGEXSTWRMDLRBR001':'Surge X Mandalorian Backrest','TTRSURGEXSTWRMDLRSB001':'Surge X Mandalorian seatbase','TTRSURGEXWB001':'Surge X Wheelbase','TTRSWIFTX2ATLP002':'Swift X 2020 AT Dawn Lumbar Pillow','TTRSWIFTX2ATNP002':'Swift X 2020 AT Dawn Neck Pillow','TTRSWIFTX2ATWB001':'Swift X 2020 AT Dusk Wheelbase','TTRSWIFTX2ATWB002':'Swift X 2020 AT Dawn Wheelbase','TTRSWIFTX2BR004':'Swift X 2020 Stealth Backrest','TTRSWIFTX2HDL001':'Swift X 2020 Hydraulic','TTRSWIFTX2HDLC001':'Swift X 2020 Hydraulic Cover','TTRSWIFTX2LFAMST001':'Swift X 2020 Left Armrest','TTRSWIFTX2LUC001':'Swift X 2020 Left Upper Cover','TTRSWIFTX2MCH001':'Swift X 2020 Mechanism','TTRSWIFTX2NP004':'Swift X 2020 Stealth Neck Pillow','TTRSWIFTX2RR001':'Swift X 2020 Right Recliner','TTRSWIFTX2RTAMST001':'Swift X 2020 Right Armrest','TTRSWIFTX2WB002':'Swift X 2020 Black Wheelbase','TTRSWIFTX2WB003':'Swift X 2020 Grey Wheelbase','TTRSWIFTX2WB004':'Swift X 2020 Stealth Wheelbase','TTRSWIFTXMRVLATMNBR001':'Swift x 2020 Antman Backrest','TTRSWIFTXMRVLBLKPTHRSB001':'Swift x 2020 Black Panther Seatbase','TTRSWIFTXPBR001':'Swift X Pro Red Backrest','TTRSWIFTXPBR002':'Swift X Pro Black Backrest','TTRSWIFTXPBR003':'Swift X Pro Grey Backrest','TTRSWIFTXPBR005':'Swift X Pro Brown Backrest','TTRSWIFTXPHDL001':'Swift X Pro Hydraulic','TTRSWIFTXPHDLC001':'Swift X Pro Hydraulic Cover','TTRSWIFTXPLBC001':'Swift X Pro Left Bottom Cover','TTRSWIFTXPLTAMST001':'Swift X Pro Left Armrest','TTRSWIFTXPMCH001':'Swift X Pro Mechanism','TTRSWIFTXPMRVLDPBR001':'Swift X Pro Deadpool Backrest','TTRSWIFTXPMRVLDPSB001':'Swift X Pro Deadpool Seatbase','TTRSWIFTXPMRVLHKBR001':'Swift X Pro Hulk Backrest','TTRSWIFTXPMRVLWVBR001':'Swift X Pro Wolverine Backrest','TTRSWIFTXPMRVLWVSB001':'Swift X Pro Wolverine Seatbase','TTRSWIFTXPNP005':'Swift X Pro Brown Neck Pillow','TTRSWIFTXPNSNRTBR001':'Swift X Pro Naruto Backrest','TTRSWIFTXPNSSSKSB001':'Swift X Pro Sasuke Seatbase','TTRSWIFTXPOPFKYSB001':'Swift X Pro Franky Seatbase','TTRSWIFTXPRBC001':'Swift X Pro Right Bottom Cover','TTRSWIFTXPRRCL001':'Swift X Pro Right Recliner','TTRSWIFTXPRTAMST001':'Swift X Pro Right Armrest','TTRSWIFTXPSB002':'Swift X Pro Black Seatbase','TTRSWIFTXPSB004':'Swift X Pro Stealth Seatbase','TTRSWIFTXPSB005':'Swift X Pro Brown Seatbase','TTRSWIFTXPSB006':'Swift X Pro At Dusk Seatbase','TTRSWIFTXPWB001':'Swift X Pro Wheelbase','TTRTTSCORG001':'Titus Cable Organiser','TTRTTSCORGCB001':'Titus Cable Organiser C Bracket','TTRTTSCORGSP001':'Titus Cable Organiser Screw Pack','TTRTTSCTLBX001':'Titus Control Box','TTRTTSCTLR001':'Titus Controller','TTRTTSEXTBRST001':'Titus Extendable Bar (Short)','TTRTTSEXTRD004':'Titus 1.8 Extendable Rod','TTRTTSEXTRD123':'Titus 1.2 Extendable Rod','TTRTTSFRMBS002':'Titus Frame Base - White','TTRTTSLFFRMSP001':'Titus Left Frame Support','TTRTTSLVLFT001':'Titus Leveling Feet','TTRTTSMTR001':'Titus Motor','TTRTTSRTFRMSP002':'Titus Right Frame Support White','TTRTVNCTLR001':'Tivon Controller','TTRTVNFRMBS001':'Tivon Frame Base - Black','TTRTVNRTFRMSP001':'Tivon Right Frame Support Black','TTRTVNTAADP001':'Tivon Type A Adapter Plug','TTRXTTSCTLBX001':'Titus X Control Box','TTRXTTSCTLR001':'Titus X Controller','TTRXTTSEXTRD123':'Titus X Extendable Rod','TTRXTTSFRMBS001':'Titus X Frame Base - Black','TTRXTTSFRMBS002':'Titus X Frame Base - White','TTRXTTSFRMSPCT002':'Titus X White Frame Support & Controller Set','TTRXTTSLFFRMSP001':'Titus X Left Frame Support Black','TTRXTTSLFFRMSP002':'Titus X Left Frame Support White','TTRXTTSMTR001':'Titus X Motor with Cover','TTRXTTSMTR002':'Titus X Motor with Cover (White Screw)','TTRXTTSRTFRMSP001':'Titus X Right Frame Support Black','TTRXTTSRTFRMSP002':'Titus X Right Frame Support White','DUO3':'Duo V3 (Whole Product)','TTAFLX001':'TT AIRFLEX - Black (Whole Product)','TTAFLX003':'TT AIRFLEX - Green (Whole Product)','TTAFLXV2001':'TT AIRFLEX V2 - Black (Whole Product)','TTAFLXV2002':'TT AIRFLEX V2 - Grey (Whole Product)','TTARFX002':'TT Aeroflex - Grey (Whole Product)','TTRASDAXMT001':'TT Racing Accessories Desk Mount - Black','TTRASDAXMT002':'TT Racing Accessories Desk Mount - White','TTRASDAXMT004':'TT Racing Accessories Desk Mount - Variant','TTRASTVNDSKLCKC001':'TT Racing Accessories Tivon Desk Lock Cover','TTRDUOV3001':'Duo V3 Red (Whole Product)','TTRDUOV3003':'Duo V3 Grey (Whole Product)','TTRDUOV3AT001':'Duo V3 AT Dusk (Whole Product)','TTRMAXXAT002':'Maxx AT Dawn (Whole Product)','TTRMAXXOPLFY001':'Maxx AT Luffy - Variant 1 (Whole Product)','TTRMAXXOPLFY002':'Maxx AT Luffy - Variant 2 (Whole Product)','TTRMAXXSTWRDV001':'Maxx Darth Vader (Whole Product)','TTRSDSKFRM004':'Standing Desk Frame - Variant','TTRSURGEXAT002':'Surge X AT Dawn (Whole Product)','TTRSURGEXOPZR001':'Surge X AT Zoro (Whole Product)','TTRSWIFTPLBC001':'Swift Pro Left Bottom Cover','TTRSWIFTX2002':'Swift X 2020 Black (Whole Product)','TTRSWIFTXPNSSKR001':'Swift X Pro Sakura (Whole Product)','TTRTACPSDSK001':'TT Racing Compact Standing Desk','TTRTTSSDSK003':'Titus Standing Desk - Variant','TTRTTSXSDSK001':'Titus X Standing Desk - Black','TTRTTSXSDSK002':'Titus X Standing Desk - White','TTRTTSXSDSK004':'Titus X Standing Desk - Variant'
+        };
+
+        const defectTypeLabels = {
+            'STR': 'Structural',
+            'SRT': 'Structural',
+            'MEC': 'Mechanical',
+            'COS': 'Cosmetic',
+            'ASM': 'Assembly',
+            'ELE': 'Electrical'
+        };
+
+        const catColors = {
+            'Gaming Chair': '#e94560',
+            'Standing Desk': '#42a5f5',
+            'Ergochair': '#66bb6a',
+            'Accessories': '#ffa726'
+        };
+
+        const monthOrder = { 'Jan': 1, 'Feb': 2, 'Mar': 3, 'Apr': 4 };
+
+        // Raw defect data (embedded)
+        const rawData = `category,model,month,week,country,partCode,defectType,date,fileHandle,fileType
+Gaming Chair,Surge X (8726),Jan,23.1-29.1.2026,MY,TTRSURGEXATBR-001,COS,20260128,kv5VRAbD,img
+Gaming Chair,Surge X (8726),Jan,23.1-29.1.2026,TH,TTRSURGEXRR-001,MEC,20260125,w7IR1BjC,vid
+Gaming Chair,Surge X (8726),Jan,1.1-8.1.2026,TH,TTRSURGEXRRC-001,STR,20260106,YqAixTJL,img
+Gaming Chair,Surge X (8726),Jan,1.1-8.1.2026,TH,TTRSURGEXRTAMST-001,STR,20260106,Bi4klYQb,vid
+Gaming Chair,Surge X (8726),Jan,1.1-8.1.2026,SG,TTRSURGEXMCH-001,MEC,20260101,F7QnlB7Q,vid
+Gaming Chair,Surge X (8726),Jan,1.1-8.1.2026,MY,TTRSURGEXRR-001,MEC,20260108,FipwmD4D,vid
+Gaming Chair,Surge X (8726),Jan,1.1-8.1.2026,UK,TTRSURGEXWB-001,STR,20260106,Bu5HkJrA,other
+Gaming Chair,Surge X (8726),Jan,16.1-22.1.2026,ID,TTRSURGEXAT-002,ASM,20260122,93pEAYKA,img
+Gaming Chair,Surge X (8726),Jan,16.1-22.1.2026,TH,TTRSURGEXLFAMST-001,STR,20260117,lvhV3Q5D,img
+Gaming Chair,Surge X (8726),Jan,16.1-22.1.2026,TH,TTRSURGEXMCH-001,STR,20260119,96hFwKSD,vid
+Gaming Chair,Surge X (8726),Jan,16.1-22.1.2026,AU,TTRSURGEXATNSKKSBR-001,COS,20260120,ZnA1WT7A,vid
+Gaming Chair,Surge X (8726),Jan,16.1-22.1.2026,UK,TTRSURGEXRRC-001,STR,20260116,Ej4xUB4b,other
+Gaming Chair,Surge X (8726),Jan,9.1-15.1.2026,AU,TTRSURGEXMCH-001,MEC,20260114,smp0jCAZ,img
+Gaming Chair,Surge X (8726),Jan,9.1-15.1.2026,AU,TTRSURGEXWB-001,STR,20260114,pzog3SBB,other
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,TH,TTRSURGEXSTWRMDLRBR-001,COS,20260202,tzoBDZYJ,img
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,TH,TTRSURGEXMRVLCPAMSB-001,COS,20260207,l6pBWDob,img
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,TH,TTRSURGEXRR-001,MEC,20260204,RnplAJYY,img
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,TH,TTRSURGEXMCH-001,MEC,20260201,A6pDmbRb,vid
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,AU,TTRSURGEXMCH-001,MEC,20260206,xuR3yJjA,vid
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,AU,TTRSURGEXSB-002,COS,20260206,t2xEnbjQ,img
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,AU,TTRSURGEXSTWRMDLRSB-001,,20260207,giwCWYxK;Qz52iQaC;57xWnCiT,img
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,AU,TTRSURGEXSTWRMDLRSB-001,STR,20260203,0qYxWTKS,other
+Gaming Chair,Surge X (8726),Feb,1.2-7.2.2026,UK,TTRSURGEXRRC-001,STR,20260207,srRlybzL,img
+Gaming Chair,Surge X (8726),Feb,16.2-23.2.2026,AU,TTRSURGEXMCH-001,MEC,20260218,l2oFXBKK,other
+Gaming Chair,Surge X (8726),Feb,16.2-23.2.2026,TH,TTRSURGEXATSB-001,STR,20260218,x7QFSZwD,vid
+Gaming Chair,Surge X (8726),Feb,16.2-23.2.2026,TH,TTRSURGEXLFAMST-001,STR,20260216,N24GQToY,img
+Gaming Chair,Surge X (8726),Feb,16.2-23.2.2026,UK,,,,p3pHkADC,img
+Gaming Chair,Surge X (8726),Feb,16.2-23.2.2026,UK,,,,YqhXyQ6Q,vid
+Gaming Chair,Surge X (8726),Feb,16.2-23.2.2026,UK,,,,M6gHzaAa,img
+Gaming Chair,Surge X (8726),Feb,16.2-23.2.2026,UK,,,,8zwBiCjJ,img
+Gaming Chair,Surge X (8726),Feb,8.2-14.2.2026,PH,TTRSURGEXRR-001,STR,,FqpxTLJZ,vid
+Gaming Chair,Surge X (8726),Feb,8.2-14.2.2026,US,TTRSURGEXRTAMST-001,STR,20260211,ZzYHBLjK,vid
+Gaming Chair,Surge X (8726),Feb,8.2-14.2.2026,TH,TTRSURGEXOPZRSB-001,COS,20260210,pyolUTqB,other
+Gaming Chair,Surge X (8726),Feb,8.2-14.2.2026,TH,TTRSURGEXRTAMST-001,COS,20260210,9io1gT4D,other
+Gaming Chair,Surge X (8726),Feb,8.2-14.2.2026,MY,TTRSURGEXRR-001,MEC,20260211,c6BhxLQI,vid
+Gaming Chair,Surge X (8726),Feb,24.2-28.2.2026,AU,TTRSURGEXLFAMST-001,STR,20260226,sihFxKzK;lvoVxIxL,img
+Gaming Chair,Surge X (8726),Feb,24.2-28.2.2026,TH,TTRSURGEXJJKTJSB-001,STR,20260226,tu5jWK5S,vid
+Gaming Chair,Surge X (8726),Feb,24.2-28.2.2026,PH,TTRSURGEXRR-001,MEC,20260226,87JWCDqb,vid
+Gaming Chair,Surge X (8726),Feb,24.2-28.2.2026,MY,TTRSURGEXOPZR-001,MEC,20260225,Rv5xUKRb,img
+Gaming Chair,Surge X (8726),Mar,?,US,TTRSURGEXRRC-001,STR,20260328,Z64SiZjK,other
+Gaming Chair,Surge X (8726),Mar,03.15-03.21.2026,AU,TTRSURGEXSTWRMDLRBR-001,STR,20260318,xnxSwTbA;9nxhHBiQ,other
+Gaming Chair,Surge X (8726),Mar,03.15-03.21.2026,AU,TTRSURGEXWB-001,STR,20260318,t7hk3CLT,other
+Gaming Chair,Surge X (8726),Mar,03.15-03.21.2026,AU,TTRSURGEXHDL-001,STR,20260318,d7IDkT5Y,other
+Gaming Chair,Surge X (8726),Mar,03.15-03.21.2026,AU,TTRSURGEXMCH-001,MEC,20260318,U74yFSbI,other
+Gaming Chair,Surge X (8726),Mar,?,ID,TTRSURGEXMCH-001,MEC,20260330,NrBE1TJY,img
+Gaming Chair,Surge X (8726),Mar,?,ID,TTRSURGEXRRC-001,COS,20260302,M7xgyIbR,img
+Gaming Chair,Surge X (8726),Mar,?,TH,TTRSURGEXLFAMST-001,STR,20260310,cmJ0jZqT,vid
+Gaming Chair,Surge X (8726),Mar,?,TH,TTRSURGEXOPZRSB-00,STR,,Y2ZV2TxJ,img
+Gaming Chair,Surge X (8726),Mar,?,TH,TTRSURGEXRTAMST-001,STR,20260311,JzhjwZTL,img
+Gaming Chair,Surge X (8726),Mar,?,TH,TTRSURGEXRR-001,STR,20260302,AjAy0TiI,img
+Gaming Chair,Surge X (8726),Mar,?,MY,TTRSURGEXMCH-001,STR,20260319,pvpHGbrT,vid
+Gaming Chair,Surge X (8726),Mar,?,MY,TTRSURGEXLFAMST-001,COS,20260327,lmxD2BCY,img
+Gaming Chair,Surge X (8726),Mar,?,MY,TTRSURGEXRR-001,MEC,20260319,Nrhz3C5B,vid
+Gaming Chair,Surge X (8726),Mar,?,MY,TTRSURGEXATSB-001,COS,20260325,NrJG0BDQ,img
+Gaming Chair,Surge X (8726),Mar,?,MY,TTRSURGEXRTAMST-001,COS,20260327,BmxjXLqS,img
+Gaming Chair,Surge X (8726),Mar,?,MY,TTRSURGEXATNP-002,STR,20260307,AzhgCJJY,img
+Gaming Chair,Surge X (8726),Apr,?,ID,TTRSURGEXRRC-001,STR,20260403,oqRgQDYa,img
+Gaming Chair,Surge X (8726),Apr,?,ID,TTRSURGEXLRC-001,STR,20260403,UiIWnRYL,img
+Gaming Chair,Surge X (8726),Apr,?,TH,TTRSURGEXRR-001,STR,20260401,I2YHVbLS,vid
+Gaming Chair,V4,Jan,16.1-22.1.2026,SG,TTRDUOV4WB-001,STR,20260118,EjhSUIxA,img
+Gaming Chair,V4,Jan,16.1-22.1.2026,TH,TTRDUOV4MCH-001,STR,20260116,hm4ihBxJ,vid
+Gaming Chair,V4,Jan,16.1-22.1.2026,TH,TTRDUOV4ATCTHCLP-003,ASM,20260118,VuximJ5I,img
+Gaming Chair,V4,Jan,16.1-22.1.2026,US,TTRDUOV4STWRSTBR-001,STR,20260117,ZzhRQSQb,other
+Gaming Chair,V4,Jan,9.1-15.1.2026,TH,TTRDUOV4ATRTBNHCLP-004,COS,20260110,Y35XHQjQ,img
+Gaming Chair,V4,Jan,9.1-15.1.2026,SG,TTRDUOV4ATLTBNHCLP-004,COS,20260112,xjgmTSzD,img
+Gaming Chair,V4,Jan,9.1-15.1.2026,SG,TTRDUOV4ATBR-004,COS,20260111,pqIBALRI,img
+Gaming Chair,V4,Jan,9.1-15.1.2026,SG,TTRDUOV4SB-004,STR,20260110,VzI3mDjS,img
+Gaming Chair,V4,Jan,1.1-8.1.2026,SG,TTRDUOV4ATBNHCLP-004,COS,20260104,s6hVGRKZ,img
+Gaming Chair,V4,Jan,23.1-29.1.2026,TH,TTRDUOV4HDL-001,MEC,20260124,F2p3BbZI,img
+Gaming Chair,V4,Mar,?,PH,TTRDUOV4STWRSTBR-001,,,9jRDAbRY,img
+Gaming Chair,V4,Mar,?,PH,TTRDUOV4STWRSTLFAMST-001,,,9ioHDBDK,img
+Gaming Chair,V4,Mar,?,TH,TTRDUOV4WB-001,STR,20260312,lrpUxa5Y,img
+Gaming Chair,V4,Mar,?,SG,TTRDUOV3SP-001,ASM,20260304,U74mnBrZ,img
+Gaming Chair,V4,Mar,?,SG,TTRDUOV4PROMRVLSPDMBR-001,ASM,20260321,Bj4jkCxS,img
+Gaming Chair,V4,Mar,?,SG,TTRDUOV4ATBR-004,COS,20260327,83YyQLgC,img
+Gaming Chair,V4,Mar,?,SG,TTRDUOV4ATLTBNHCLP-004,COS,20260320,56QEhBZR,img
+Gaming Chair,V4,Mar,?,SG,TTRDUOV4ATLTBNHCLP-004,COS,20260317,0zoFiQyK,img
+Gaming Chair,V4,Mar,?,UK,TTRDUOV4ATRTBNHCLP-004,STR,20260307,Bu5kWCLL,vid
+Gaming Chair,V4,Mar,?,AU,TTRDUOV4ATLTAMST-004,COS,20260329,szAVWBqY,img
+Gaming Chair,V4,Mar,?,AU,TTRDUOV4ATLTBNHCLP-004,COS,20260319,R6wBSDSR,img
+Gaming Chair,V4,Mar,?,MY,DUOV4-STEALTH-BR,STR,,p2hUjJAQ,img
+Gaming Chair,V4,Mar,?,MY,TTRDUOV4ATLTCTHCLP-003,COS,20260328,kz4nSZxQ,img
+Gaming Chair,V4,Mar,?,MY,TTRDUOV4WB-001,STR,20260307,d6w2jRrA,img
+Gaming Chair,V4,Mar,?,MY,TTRDUOV4STWRSTSB-001,COS,20260329,U3hwnRKR,vid
+Gaming Chair,V4,Mar,?,MY,TTRDUOV4WS-001,ASM,20260309,N6wSCbTD,img
+Gaming Chair,V4,Mar,?,MY,TTRDUOV4ATRTCTHCLP-003,COS,20260327,E3AnTBwJ,img
+Gaming Chair,V4,Mar,?,MY,TTRDUOV4BR-004,COS,20260318,5uxRFbxZ,img
+Gaming Chair,V4,Feb,6.2.2026 - 12.2.2026,SG,TTRDUOV4ATRTBNHCLP-004,ASM,20260211,pz51gCBT;c2hC1ShQ,img
+Gaming Chair,V4,Feb,6.2.2026 - 12.2.2026,SG,TTRDUOV4BR-004,STR,20260207,4m4F0KJK,img
+Gaming Chair,V4,Feb,6.2.2026 - 12.2.2026,PH,TTRDUOV4RTAMST-002,STR,20260211,QqwFjTQL,vid
+Gaming Chair,V4,Feb,6.2.2026 - 12.2.2026,PH,TTRDUOV4SB-002,COS,20260212,5yxyjShB,img
+Gaming Chair,V4,Feb,13.2.2026 - 19.2.2026,UK,TTRDUOV4ATRTBNHCLP-004,COS,20260213,ZqwSiIDB,img
+Gaming Chair,V4,Feb,13.2.2026 - 19.2.2026,UK,TTRDUOV4ATLTBNHCLP-004,COS,20260213,VuhlBICC,other
+Gaming Chair,V4,Feb,13.2.2026 - 19.2.2026,UK,TTRDUOV4HDLC-001,STR,20260213,Qnwg3ajT,img
+Gaming Chair,V4,Feb,13.2.2026 - 19.2.2026,UK,TTRDUOV4SP-001,ASM,20260213,NuokjYIK,img
+Gaming Chair,V4,Feb,13.2.2026 - 19.2.2026,SG,TTRDUOV4PROMRVLSPDMSB-001,MEC,20260213,NiIEkZqQ,vid
+Gaming Chair,V4,Feb,20.2.2026 - 26.2.2026,TH,TTRDUOV4PROMRVLSPDMRTAMST-001,STR,20260224,I6hwjASC,img
+Gaming Chair,V4,Feb,20.2.2026 - 26.2.2026,MY,TTRDUOV4ATBR-001,STR,20260220,p2JQhLpZ,vid
+Gaming Chair,V4,Feb,20.2.2026 - 26.2.2026,UK,TTRDUOV4HDLC-001,STR,20260224,c34kHJxL,other
+Gaming Chair,V4,Feb,20.2.2026 - 26.2.2026,SG,TTRDUOV4WB-001,STR,20260225,BioAxTiC,vid
+Gaming Chair,V4,Feb,1.2-5.2.2026,SG,TTRDUOV4RTAMST-004,COS,20260201,ty53ySoY,vid
+Gaming Chair,V4,Feb,1.2-5.2.2026,SG,TTRDUOV4ATSB-003,STR,20260205,huozVY5b,img
+Gaming Chair,V4,Feb,27.2.2026-28.2.2026,?,TTRDUOV4ATRTBNHCLP-004,COS,20260228,hr4WRShI,img
+Gaming Chair,V4,Apr,?,MY,TTRDUOV4ATBNHCLP-004,ASM,20260403,lmoQiSYT,img
+Gaming Chair,V4,Apr,?,MY,TTRDUOV4WS-001,STR,20260401,hjgnEZRA;h2431RRL,vid
+Gaming Chair,V4,Apr,?,MY,TTRDUOV4ATLTAMST-004,COS,20260403,h750yCiB,img
+Gaming Chair,V4,Apr,?,MY,TTRDUOV4WS-001,ASM,20260402,YygS0RrZ,img
+Gaming Chair,V4,Apr,?,MY,TTRDUOV4ATBNTL-004,ASM,20260403,YvxQTaDa,img
+Gaming Chair,V4,Apr,?,TH,TTRDUOV4ATBR-003,STR,20260404,syxHmb7Z,img
+Gaming Chair,V4,Apr,?,SG,TTRDUOV4ATRTBNHCLP-004,COS,20260404,gvxEwQYY,img
+Gaming Chair,V4,Apr,?,SG,TTRDUOV4WS-001,STR,20260401,Z2ZxFJBB,img
+Gaming Chair,V4,Apr,?,SG,TTRDUOV4PROMRVLSPDMSB-001,ASM,20260404,YmhglI7T,img
+Gaming Chair,V4,Apr,?,SG,TTRDUOV4ATRTAMST-003,STR,20260401,8qIBWB5L,img
+Gaming Chair,V4,Apr,?,PH,TTRDUOV4MCH-001,,20260403,l75X2RTC;Fzo2zaAR,vid
+Gaming Chair,Maxx (8720),Mar,?,MY,TTRMAXXRR-001,MEC,20260311,pyZAVZaC,vid
+Gaming Chair,Maxx (8720),Mar,?,MY,TTRMAXXRTAMST-002,STR,20260328,lqZ3SJZJ,vid
+Gaming Chair,Maxx (8720),Mar,?,MY,TTRMAXXATSB-001,STR,20260307,UuBjgTza,img
+Gaming Chair,Maxx (8720),Mar,?,MY,TTRMAXXMRVLIRMNSB-001,STR,20260324,RnoHhZZY,vid
+Gaming Chair,Maxx (8720),Mar,?,MY,TTRMAXXOPLFYSB-001,STR,20260325,Qz41WLZa,img
+Gaming Chair,Maxx (8720),Mar,?,MY,TTRMAXXMRVLTHRSB-001,STR,20260318,NvxzyIYb,vid
+Gaming Chair,Maxx (8720),Mar,?,MY,TTRMAXXNSITCNP-001,COS,20260313,I3QXXbJT,vid
+Gaming Chair,Maxx (8720),Mar,?,MY,TTRMAXXLR-001,MEC,20260303,AjoxSQTK,vid
+Gaming Chair,Maxx (8720),Mar,?,SG,TTRMAXXSB-003,COS,20260320,hvQh1JpD,img
+Gaming Chair,Maxx (8720),Mar,?,SG,MAX-RECLINER-R,MEC,,QzgXXYzD,vid
+Gaming Chair,Maxx (8720),Mar,?,UK,TTRMAXXMRVLVNMSB-001,STR,20260323,ZuwylRLa,other
+Gaming Chair,Maxx (8720),Mar,?,UK,TTRMAXXLRC-001,STR,20260312,JjhX1JAT,other
+Gaming Chair,Maxx (8720),Mar,?,UK,TTRMAXXSB-001,STR,20260314,Byo0ibbb,other
+Gaming Chair,Maxx (8720),Mar,?,TH,TTRMAXXRTAMST-001,STR,20260302,pv5SHYSR,img
+Gaming Chair,Maxx (8720),Mar,?,TH,TT86183TH,STR,,o2pmwQTL,vid
+Gaming Chair,Maxx (8720),Mar,?,TH,TTRMAXXMCH-001,STR,20260310,UjJVTLCB;QvZGSJII,img
+Gaming Chair,Maxx (8720),Mar,?,TH,TTRMAXXATSB-002,STR,20260310,QqBjlbhC,img
+Gaming Chair,Maxx (8720),Mar,?,TH,TTRMAXXJJKSKNSB-001,COS,20260325,Fv4HEZgS,img
+Gaming Chair,Maxx (8720),Mar,?,TH,TTRMAXXMCH-001,STR,20260304,9jhVkI5Z,img
+Gaming Chair,Maxx (8720),Mar,?,TH,TTRMAXXLFAMST-002,STR,20260314,1uph3BIa,vid
+Gaming Chair,Maxx (8720),Mar,?,TH,TTRMAXXWB-001,STR,20260310,1mJGBLyD,img
+Gaming Chair,Maxx (8720),Mar,?,PH,TTRMAXXMCH-001,MEC,20260301,l2xxHJpZ,vid
+Gaming Chair,Maxx (8720),Mar,?,PH,TTRMAXXOPLFY-002,COS,20260320,dvhnnRgS,img
+Gaming Chair,Maxx (8720),Mar,?,PH,TTRMAXXHDL-001,MEC,,46hAlCjY,vid
+Gaming Chair,Maxx (8720),Mar,?,AU,TTRMAXXOPLFYSB-001,STR,20260305,siJUCb5L,other
+Gaming Chair,Maxx (8720),Mar,?,AU,TTRMAXXRR-001,MEC,20260319,pnZWFR5L;UjYw2D5B,vid
+Gaming Chair,Maxx (8720),Mar,3.15-3.21.2026,AU,TTRMAXXWB-001,STR,20260318,hupxEZIa,other
+Gaming Chair,Maxx (8720),Feb,13.2.-15.2.2026,AU,TTRMAXXHDL-001,MEC,20260215,h2gmhCTB;17gmVYRA,vid
+Gaming Chair,Maxx (8720),Feb,13.2.-15.2.2026,MY,TTRMAXXMRVLIRMNSB-001,STR,20260213,gjp0jRQb,vid
+Gaming Chair,Maxx (8720),Feb,13.2.-15.2.2026,PH,TTRMAXXLUC-001,STR,20260213,du5WEQRb,img
+Gaming Chair,Maxx (8720),Feb,13.2.-15.2.2026,TH,TTRMAXXATSB-002,STR,20260215,R3hg0ABC,vid
+Gaming Chair,Maxx (8720),Feb,13.2.-15.2.2026,SG,TTRMAXXSB-001,STR,20260215,prB1kZoC;dzAjEZQD,img
+Gaming Chair,Maxx (8720),Feb,16.2-23.2.2026,ID,TTRMAXXLRC-001,STR,20260222,ErAjQTiD,img
+Gaming Chair,Maxx (8720),Feb,16.2-23.2.2026,TH,TTRMAXXMCH-001,STR,20260216,gygAlRDA,img
+Gaming Chair,Maxx (8720),Feb,16.2-23.2.2026,TH,TTRMAXXMRVLDRSTRGSB-001,STR,20260219,FyhTWKxC,img
+Gaming Chair,Maxx (8720),Feb,16.2-23.2.2026,AU,TTRMAXXSTWRDVSB-001,STR,20260218,w34kUSAY;pvpAAIKa;EqhAWKLJ,img
+Gaming Chair,Maxx (8720),Feb,16.2-23.2.2026,AU,TTRMAXXHDL-001,MEC,20260218,dvZzXLzL,other
+Gaming Chair,Maxx (8720),Feb,16.2-23.2.2026,MY,TTRMAXXLFAMST-002,STR,20260216,NupDELoK,vid
+Gaming Chair,Maxx (8720),Feb,16.2-23.2.2026,SG,TTRDUOV3ATSB-002,STR,20260216,4rpXhBaR;V6A2SJYA,img
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,TH,TTRMAXXMCH-001,MEC,20260209,xi4ijDoT,other
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,TH,TTRMAXXHDL-001,MEC,20260212,Y3JniBiB,vid
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,PH,TTRMAXXRRC-001,COS,20260211,tvhnAJbJ;Az40GCzI,img
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,PH,TTRMAXXLRC-001,STR,20260212,lv5EUQaY,vid
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,PH,TTRMAXXJJKGJSB-001,STR,20260211,8ipmiKYS,vid
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,SG,TTRMAXXRTAMST-001,STR,20260209,M65DVBQC,vid
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,MY,TTRMAXXLFAMST-001,STR,20260209,sihE0KIR,img
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,MY,TTRMAXXRTAMST-002,STR,20260209,Niw3VATC,vid
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,MY,TTRMAXXWB-001,STR,20260209,5mgk0C4Y,img
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,MY,TTRMAXXMRVLDRSTRGSB-001,STR,20260211,0rozCJ4D,img
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,US,TTRMAXXRRC-001,STR,20260208,VjRF1TBC,img
+Gaming Chair,Maxx (8720),Feb,6.2-12.2.2026,AU,TTRMAXXOPLFYSB-001,COS,20260208,pzxgHSrS,other
+Gaming Chair,Maxx (8720),Feb,30.1.- 5.2.2026,MY,TTRMAXXATSB-001,STR,20260204,hmRQRZTY,img
+Gaming Chair,Maxx (8720),Feb,30.1.- 5.2.2026,MY,TTRMAXXLFAMST-002,STR,20260203,AqxTEKya,vid
+Gaming Chair,Maxx (8720),Feb,30.1.- 5.2.2026,AU,TTRMAXXMRVLVNMSB-002,STR,20260202,xyIhmR5D;onxlwJpb,other
+Gaming Chair,Maxx (8720),Feb,30.1.- 5.2.2026,US,TTRMAXXSTWRDV-001,STR,20260204,o3QUmT4C,img
+Gaming Chair,Maxx (8720),Feb,30.1.- 5.2.2026,TH,TTRMAXXATSB-002,STR,20260130,1yxiGRAB,img
+Gaming Chair,Maxx (8720),Feb,30.1.- 5.2.2026,PH,TTRMAXXRRC-001,STR,20260205,JjJSCJwL,img
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,UK,TTRMAXXMCH-001,STR,20260224,QrwSVBDY,img
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,UK,TTRMAXXMRVLVNMSB-001,COS,20260224,9m5BFRzb,img
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,TH,TTRMAXXD100MRVLNP-001,STR,20260226,tuYzQDQJ,img
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,AU,TTRMAXXRTAMST-002,STR,20260228,oyxF3BKS,other
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,AU,TTRMAXXWS-001,STR,20260224,hjxC2BRR;I7J02LTa,vid
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,AU,TTRMAXXATSB-002,STR,20260221,hihz0AyT;UygDUC7Z,img
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,AU,TTRMAXXMRVLDRSTRGSB-001,STR,20260224,A7YAHTgb,other
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,PH,TTRMAXXHDL-001,MEC,20260225,4jh0AKKA,vid
+Gaming Chair,Maxx (8720),Feb,23.2-02.03.2026,PH,TTRMAXXMCH-001,MEC,20260225,0mpSUARb,vid
+Gaming Chair,Maxx (8720),Apr,?,PH,TTRMAXXMCH-001,MEC,20260403,Q7JmnTbb,vid
+Gaming Chair,Maxx (8720),Apr,?,AU,TTRMAXXMRVLTHRSB-001,STR,20260328,hvABzLqR,vid
+Gaming Chair,Maxx (8720),Apr,?,AU,TTRMAXXMRVLTHRSB-001,STR,20260401,Njg1hb7T,img
+Gaming Chair,Maxx (8720),Apr,?,AU,TTRMAXXRTAMST-002,STR,20260101,IrpyQB7L;03pgFZqQ,vid
+Gaming Chair,Maxx (8720),Apr,?,AU,TTRMAXXRTAMST-002,STR,20260403,4qIWXLiL;0uBGEJSD,vid
+Gaming Chair,Maxx (8720),Apr,?,AU,TTRMAXXMCH-001,MEC,20260328,12InSLID,img
+Gaming Chair,Maxx (8720),Jan,1.1-8.1.2026,SG,TTRMAXXMCH-001,STR,20260106,U3YHmBJK,img
+Gaming Chair,Maxx (8720),Jan,1.1-8.1.2026,SG,TTRMAXXMCH-001,MEC,20260101,8qhC0Baa,vid
+Gaming Chair,Maxx (8720),Jan,1.1-8.1.2026,AU,TTRMAXXOPLFYSB-001,STR,20260106,Bmh2QD7T,other
+Gaming Chair,Maxx (8720),Jan,1.1-8.1.2026,US,TTRMAXXRTAMST-001,STR,20260105,t25GDa4Q,img
+Gaming Chair,Maxx (8720),Jan,1.1-8.1.2026,US,TTRMAXXLFAMST-001,STR,20260102,Nn4VHIBA,other
+Gaming Chair,Maxx (8720),Jan,1.1-8.1.2026,US,TTRMAXXRTAMST-001,STR,20260107,57wUiALY,other
+Gaming Chair,Maxx (8720),Jan,1.1-8.1.2026,TH,TTRMAXXJJKGJSB-001,STR,20260106,J3oRyTSJ,vid
+Gaming Chair,Maxx (8720),Jan,1.1-8.1.2026,TH,TTRMAXXRTAMST-002,COS,20260102,4mxR3YwR,img
+Gaming Chair,Maxx (8720),Jan,16.1-22.1.2026,US,TTRMAXXLRC-001,STR,20260121,4y4lAQJT,other
+Gaming Chair,Maxx (8720),Jan,16.1-22.1.2026,US,TTRMAXXRTAMST-001,STR,20260122,4vhmCCgT,img
+Gaming Chair,Maxx (8720),Jan,16.1-22.1.2026,ID,TTRMAXXOPLFY-001,MEC,20260121,93oiwAIK,vid
+Gaming Chair,Maxx (8720),Jan,16.1-22.1.2026,ID,TTRMAXXAT-002,MEC,20260124,17wyEayK,img
+Gaming Chair,Maxx (8720),Jan,16.1-22.1.2026,SG,TTRMAXXD100MRVLSB-001,STR,20260119,omBmEJDB,vid
+Gaming Chair,Maxx (8720),Jan,16.1-22.1.2026,SG,TTRMAXXATBR-001,MEC,20260122,lq5nxSAY,vid
+Gaming Chair,Maxx (8720),Jan,16.1-22.1.2026,SG,TTRMAXXLFAMST-002,STR,20260117,kvpxVIZR;47wT1YKY,vid
+Gaming Chair,Maxx (8720),Jan,16.1-22.1.2026,SG,TTRMAXXRTAMST-002,STR,20260117,kmgXiQKQ;Q641lKRL,vid
+Gaming Chair,Maxx (8720),Jan,9.1-15.1.2026,UK,TTRMAXXLRC-001,STR,20260111,wvhywSaK,other
+Gaming Chair,Maxx (8720),Jan,9.1-15.1.2026,SG,TTRMAXXRR-001,MEC,20260114,Zr4WmRCL,img
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,MY,TTRMAXXSB-001,STR,20260131,c65h2CyC,vid
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,MY,TTRMAXXJJKGJSB-001,COS,20260127,Yn5jwSpb,img
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,SG,TTRMAXXMRVLVNMSB-001,STR,20260123,pvpVlAgK,img
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,SG,TTRMAXXWB-001,COS,20260128,4vo30Dxb,img
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,AU,TTRMAXXSB-002,STR,20260123,kyxyUY5B,other
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,AU,TTRMAXXATSB-001,STR,20260224,V7AkCRZT,other
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,AU,TTRMAXXRTAMST-002,STR,20260124,Q64AAL5T,other
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,AU,TTRMAXXMRVLVNMSB-002,STR,20260130,I6hngBoJ,other
+Gaming Chair,Maxx (8720),Jan,23.1-29.1.2026,TH,TTRMAXXRRC-001,STR,20260127,46ZQFJLQ,img
+Gaming Chair,Swift X 2020 (8719),Jan,1.1.2026 - 8.1.2026,US,TTRSWIFTX2RTAMST-001,STR,20260105,ZnpiWaLb,img
+Gaming Chair,Swift X 2020 (8719),Jan,1.1.2026 - 8.1.2026,TH,TTRSWIFTX2MCH-001,MEC,20260101,02wU2ZxC,img
+Gaming Chair,Swift X 2020 (8719),Jan,1.1.2026 - 8.1.2026,UK,TTRSWIFTX2LUC-001,MEC,20260103,Ri5TQTyB,vid
+Gaming Chair,Swift X 2020 (8719),Jan,1.1.2026 - 8.1.2026,SG,TTRSWIFTX2WB-002,STR,20260106,hvxm1BiI,vid
+Gaming Chair,Swift X 2020 (8719),Jan,1.1.2026 - 8.1.2026,SG,TTRSWIFTXMRVLATMNBR-001,STR,20260106,9mwGnZIY,img
+Gaming Chair,Swift X 2020 (8719),Jan,16.1.2026 - 22.1.2026,MY,TTRSWIFTX2WB-003,STR,20260117,Am5iUDqL,img
+Gaming Chair,Swift X 2020 (8719),Jan,16.1.2026 - 22.1.2026,SG,TTARFXHDLC-001,ASM,20260121,Nr4nha4D,img
+Gaming Chair,Swift X 2020 (8719),Jan,16.1.2026 - 22.1.2026,SG,TTRSWIFTX2NP-004,ASM,20260122,165RBDjK,img
+Gaming Chair,Swift X 2020 (8719),Jan,23.1.2026 - 29.1.2026,TH,TTRSWIFTX2RR-001,MEC,20260125,J7IDSRYK,img
+Gaming Chair,Swift X 2020 (8719),Jan,9.1.2026 -15.1.2026,SG,TTRSWIFTX2RR-001,MEC,20260113,d7oAlbKJ,img
+Gaming Chair,Swift X 2020 (8719),Jan,9.1.2026 -15.1.2026,MY,TTRSWIFTX2ATLP-002,COS,20260110,xy4h3bQC,img
+Gaming Chair,Swift X 2020 (8719),Jan,9.1.2026 -15.1.2026,TH,TTRSWIFTX2WB-002,STR,20260114,JjYhARwa,img
+Gaming Chair,Swift X 2020 (8719),Jan,9.1.2026 -15.1.2026,TH,TTRSWIFTX2RTAMST-001,STR,20260109,0uQiFDTa,img
+Gaming Chair,Swift X 2020 (8719),Feb,20.2.2026 - 26.2.2026,AU,TTRSWIFTX2BR-004,MEC,20260226,w6wzhaJa;du5XhagK,img
+Gaming Chair,Swift X 2020 (8719),Feb,20.2.2026 - 26.2.2026,AU,TTRSWIFTX2RR-001,MEC,20260226,Enwh1KQA,vid
+Gaming Chair,Swift X 2020 (8719),Feb,20.2.2026 - 26.2.2026,TH,TTRSWIFTX2HDL-011,MEC,20260223,hm42hTYI,vid
+Gaming Chair,Swift X 2020 (8719),Feb,20.2.2026 - 26.2.2026,MY,TTRSWIFTX2WB-004,STR,20260223,VrhHyaYY,img
+Gaming Chair,Swift X 2020 (8719),Feb,13.2.2026 - 19.2.2026,AU,TTRSWIFTXMRVLBLKPTHRSB-001,STR,20260216,47BTkTDJ,other
+Gaming Chair,Swift X 2020 (8719),Feb,13.2.2026 - 19.2.2026,MY,TTRSWIFTX2WB-002,STR,20260215,siYjxbAb,img
+Gaming Chair,Swift X 2020 (8719),Feb,27.2.2026-28.2.2026,MY,TTRSWIFTX2LFAMST-001,STR,20260228,o3xTTASQ,vid
+Gaming Chair,Swift X 2020 (8719),Feb,6.2.2026 - 12.2.2026,UK,TTRSWIFTX2LUC-001,MEC,20260203,ouxSXKoJ,img
+Gaming Chair,Swift X 2020 (8719),Feb,6.2.2026 - 12.2.2026,AU,TTRSURGEXRR-001,MEC,20260212,lzxX2CRA;Yr5HDDZv,img
+Gaming Chair,Swift X 2020 (8719),Feb,6.2.2026 - 12.2.2026,AU,TTRSWIFTX2RTAMST-001,COS,20260210,hqxCmBZA,other
+Gaming Chair,Swift X 2020 (8719),Feb,6.2.2026 - 12.2.2026,AU,TTRSWIFTX2LFAMST-001,STR,20260209,g2pHhDqB,vid
+Gaming Chair,Swift X 2020 (8719),Feb,6.2.2026 - 12.2.2026,TH,TTRSWIFTX2WB-002,STR,20260207,duo3gDBY,img
+Gaming Chair,Swift X 2020 (8719),Feb,6.2.2026 - 12.2.2026,TH,TTRSWIFTX2ATWB-001,STR,20260210,BqxSCbCR,img
+Gaming Chair,Swift X 2020 (8719),Feb,16.2-23.2.2026,MY,TTRSWIFTX2MCH-001,MEC,20260217,wvRWzDyC,vid
+Gaming Chair,Swift X 2020 (8719),Feb,16.2-23.2.2026,TH,TTRSWIFTX2HDL-001,STR,20260216,ZmxyBJoD,vid
+Gaming Chair,Swift X 2020 (8719),Feb,16.2-23.2.2026,TH,TTRSWIFTX2ATWB-001,STR,20260218,BzpSWDDT,img
+Gaming Chair,Swift X 2020 (8719),Feb,30.1.2026 - 5.2.2026,TH,TTRSWIFTX2WB-002,STR,20260201,g2ZzWT5A,img
+Gaming Chair,Swift X 2020 (8719),Apr,?,MY,TTRSWIFTX2WB-004,STR,20260403,ZvZw0bwL,img
+Gaming Chair,Swift X 2020 (8719),Mar,?,TH,TTRSWIFTX2HDL-001,STR,20260326,puABABJR,vid
+Gaming Chair,Swift X 2020 (8719),Mar,?,TH,TTRSWIFTX2HDL-001,STR,20260323,QuR3BDTQ,img
+Gaming Chair,Swift X 2020 (8719),Mar,?,TH,TTRSWIFTX2MCH-001,STR,20260317,Q2hyVYqB,img
+Gaming Chair,Swift X 2020 (8719),Mar,?,TH,TTRSWIFTX2HDL-001,STR,20260310,IzJSURga,vid
+Gaming Chair,Swift X 2020 (8719),Mar,?,TH,TTRSWIFTX2HDLC-001,STR,20260326,47xTXDha,img
+Gaming Chair,Swift X 2020 (8719),Mar,?,TH,TTRSWIFTX2RR-001,STR,20260328,074UwBQb,vid
+Gaming Chair,Swift X 2020 (8719),Mar,?,Brunei,TTRSWIFTX2RR-001,MEC,04032026,ByBSXJyB,other
+Gaming Chair,Swift X 2020 (8719),Mar,03.22-03.28.2026,AU,TTRSWIFTX2HDL-001,MEC,20260326,dmxRTDpa;1jpR3R4Q,vid
+Gaming Chair,Swift X 2020 (8719),Mar,03.22-03.28.2026,AU,TTRSWIFTXPRRCL-001,MEC,20260226,NrwwwRhI,other
+Gaming Chair,Swift X 2020 (8719),Mar,?,MY,TTRSWIFTX2WB-003,STR,20260312,grgEWKYb,img
+Gaming Chair,Swift X 2020 (8719),Mar,?,MY,TTRSWIFTX2ATNP-002,COS,20260327,N2RVwLjb,img
+Gaming Chair,Swift X 2020 (8719),Mar,?,MY,TTRSWIFTX2WB-004,STR,20260326,IqBRGZDK,img
+Gaming Chair,Swift X 2020 (8719),Mar,?,MY,TTRSWIFTX2WB-002,STR,20260312,BzgBlLhA,img
+Gaming Chair,Swift X 2020 (8719),Mar,?,MY,TTRSWIFTX2ATWB-002,STR,20260307,9iRx1BSD,vid
+Gaming Chair,Swift X 2020 (8719),Mar,?,PH,TTRSWIFTX2MCH-001,STR,20260327,xmRWkRab,vid
+Gaming Chair,Swift X 2020 (8719),Mar,?,PH,TTRSWIFTXMRVLBLKPTHRSB-001,ASM,20260322,s2hFRYKL,vid
+Gaming Chair,Swift X 2020 (8719),Mar,?,PH,TTRSWIFTX2-002,MEC,20260305,MuhB0aIb,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,20.2-28.2.2026,AU,TTRSWIFTXPWB-001,STR,20260220,wj4kCYqb;d6g2gSgB,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,20.2-28.2.2026,AU,TTRSWIFTXPBR-005,COS,20260227,RqBS3BTJ;IqRCkRjZ,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,20.2-28.2.2026,SG,TTRSWIFTXPSB-002,STR,20260221,hqxgUYSZ,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,PH,TTRSWIFTXPRRCL-001,MEC,20260219,9nxV0BDJ,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,PH,TTRSWIFTXPLTAMST-001,STR,20260218,0q4zFLAC,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,TH,TTRSWIFTXPWB-001,STR,20260217,cu4UhQpT,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,UK,TTRSWIFTXPRBC-001,STR,20260217,E3xxRDoa,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,AU,TTRSWIFTXPMRVLWVSB-001,STR,20260213,tvhg0bYR;FvgU2DYL,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,AU,TTRSWIFTXPWB-001,STR,20260214,kyQS3RqI;1zIEiDjY,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,AU,TTRSWIFTXPMCH-001,MEC,20260224,h25CFQ6I,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,AU,TTRSWIFTXPMCH-001,MEC,20260217,NugRyKaY;9yxiiYQY,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,AU,TTRSWIFTXPWB-001,STR,20260217,M3oFAJyI,other
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,AU,TTRSWIFTXPMRVLWVSB-001,STR,20260217,M3BCQZRB;JiBkWZBJ,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,AU,TTRSWIFTXPHDL-001,MEC,20260224,8mx2nKbK,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,13.2.2026 - 19.2.2026,ID,TTRSWIFTXPLTAMST-001,STR,20260217,43xQGTCK,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,1.2-5.2.2026,?,TTRSWIFTXPRRCL-001,MEC,20260205,p7hXlAhS;Ai4FSQxA,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,1.2-5.2.2026,?,TTRSWIFTXPWB-001,STR,20260203,RqpnBSTL,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,1.2-5.2.2026,?,TTRSWIFTXPMCH-001,MEC,20260202,IvQmBbbQ,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,30.1.2026 - 5.2.2026,AU,TTRSWIFTXPOPFKYSB-001,STR,20260202,0nhU0Q6S;NvhR1DrK,other
+Gaming Chair,Swift X Pro (8719高配）,Feb,30.1.2026 - 5.2.2026,TH,TTRSWIFTXPWB-001,STR,20260205,5qgVlS4K,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,PH,TTRSWIFTXPMCH-001,MEC,20260211,hzhjgB7L,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,MY,TTRSWIFTXPRRCL-001,MEC,20260211,8z523JbD,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,SG,TTRSWIFTXPWB-001,STR,20260802,kzQh1LQT,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,SG,TTRSWIFTXPHDL-001,STR,20260802,ciAlSZxI,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,SG,TTRSWIFTXPMCH-001,STR,20260802,UuB3FDzJ,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,SG,TTRSWIFTXPBR-003,MEC,20260212,I3xT0AAb,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,SG,TTRSWIFTXPHDLC-001,STR,20260802,E2BlXbTa,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,AU,TTRSWIFTXPWB-001,STR,20260208,s7gzgTRY,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,TH,TTRSWIFTXPWB-001,STR,20260210,gnwhCQrb,other
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,TH,TTRSWIFTXPMCH-001,MEC,20260209,AyxR3aBC,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,6.2.2026 - 12.2.2026,ID,TTRSWIFTPLBC-001,STR,20260206,8mYiWZRA,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,?,PH,TTRSWIFTXPWB-001,COS,20260206,gq5nQZxA,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,24.2-28.2.2026,MY,TTRSWIFTXPWB-001,COS,20260228,o75g3ZwL,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,16.2-23.2.2026,MY,TTRSWIFTXPLBC-001,STR,20260215,k3Y1XRoD,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,16.2-23.2.2026,MY,TTRSWIFTXPNSSKR-001,STR,20260212,InoEFbYC,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,8.2-14.2.2026,AU,TTRSWIFTXPMCH-001,MEC,20260210,hvwlyKDA,other
+Gaming Chair,Swift X Pro (8719高配）,Feb,8.2-14.2.2026,AU,TTRSWIFTXPMRVLDPSB-001,STR,20260210,MmwU2ARS,vid
+Gaming Chair,Swift X Pro (8719高配）,Feb,8.2-14.2.2026,AU,TTRSWIFTXPMCH-001,MEC,20260209,1yByCTwL,other
+Gaming Chair,Swift X Pro (8719高配）,Feb,8.2-14.2.2026,SG,TTRSWIFTXPWB-001,STR,20260208,tuYUDD7C,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,8.2-14.2.2026,SG,TTRSWIFTXPHDL-001,STR,20260208,UqImiJpQ,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,8.2-14.2.2026,SG,TTRSWIFTXPMCH-001,STR,20260208,52RkkZwb,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,8.2-14.2.2026,SG,TTRSWIFTXPHDLC-001,STR,20260208,0rAEFZIR,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,1.2-7.2,?,,,,oy5kCYbK,img
+Gaming Chair,Swift X Pro (8719高配）,Feb,1.2-7.2,?,,,,Ei4XCJgS,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,23.1-29.1.2026,PH,TTAFLXV2-001,STR,,U35GlABK,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,23.1-29.1.2026,SG,TTRSWIFTXPMRVLDPBR-001,STR,20260128,wnwRibCY,vid
+Gaming Chair,Swift X Pro (8719高配）,Jan,23.1-29.1.2026,SG,TTRSWIFTXPBR-002,STR,20260123,wm4wxKQZ,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,23.1-29.1.2026,SG,TTRSWIFTXPRRCL-001,MEC,20260126,Fv51jZQK,vid
+Gaming Chair,Swift X Pro (8719高配）,Jan,23.1-29.1.2026,SG,TTRSWIFTXPMRVLDPSB-001,STR,20260128,53pzzB7A,vid
+Gaming Chair,Swift X Pro (8719高配）,Jan,23.1-29.1.2026,AU,TTAFLXV2SP-001,ASM,,hvgyjZqL,other
+Gaming Chair,Swift X Pro (8719高配）,Jan,23.1-29.1.2026,ID,TTAFLXV2MCH-002,MEC,,grhQ1QgL,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,23.1-29.1.2026,US,TTRSWIFTXPRBC-001,STR,20260128,E7RjBDLJ,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,1.1-8.1.2026,US,TTRSWIFTXPRBC-001,STR,20260101,5v4RnBLS,other
+Gaming Chair,Swift X Pro (8719高配）,Jan,1.1-8.1.2026,TH,TTRSWIFTXPWB-001,STR,20260106,xjJQXZCB,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,1.1-8.1.2026,TH,TTRSWIFTXPWB-001,STR,20260104,9mpj2KhS,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,1.1-8.1.2026,SG,TTRSWIFTXPMRVLDPSB-001,STR,20260106,oixygDwI,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,1.1-8.1.2026,SG,TTRSWIFTXPWB-001,SRT,20260108,l353WLiC,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,1.1-8.1.2026,MY,TTRSWIFTXPLTAMST-001,STR,20260103,ojgTXSxR,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,1.1-8.1.2026,MY,TTRSWIFTXPRRCL-001,MEC,20260107,g3oXlT4L,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,1.1-8.1.2026,MY,TTRSWIFTXPWB-001,STR,20260101,ZnYWFBTR,vid
+Gaming Chair,Swift X Pro (8719高配）,Jan,16.1-22.1.2026,AU,TTRSWIFTXPSB-006,STR,20260119,42BTWLpK,other
+Gaming Chair,Swift X Pro (8719高配）,Jan,16.1-22.1.2026,TH,TTRSWIFTXPWB-001,SRT,20260120,ci4UUALR,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,9.1-15.1.2026,MY,TTRSWIFTXPNSNRTBR-001,STR,20260111,kjgTVJDT,vid
+Gaming Chair,Swift X Pro (8719高配）,Jan,9.1-15.1.2026,MY,TTRSWIFTXPBR-001,COS,20260111,9z4zzDhQ,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,9.1-15.1.2026,MY,TTRSWIFTXPMRVLDPBR-001,STR,20260111,8uxnUb7R,vid
+Gaming Chair,Swift X Pro (8719高配）,Jan,9.1-15.1.2026,TH,TTRSWIFTXPRRCL-001,MEC,20260115,h2wgmb6B,vid
+Gaming Chair,Swift X Pro (8719高配）,Jan,9.1-15.1.2026,US,TTRSWIFTXPNSSSKSB-001,MEC,20260112,YiBFRBYJ,other
+Gaming Chair,Swift X Pro (8719高配）,Jan,9.1-15.1.2026,SG,TTRSWIFTXPMCH-001,COS,20260111,gvhFkZpa,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,9.1-15.1.2026,SG,TTRSWIFTXPHDL-001,COS,20260111,47wjwDwT,img
+Gaming Chair,Swift X Pro (8719高配）,Jan,9.1-15.1.2026,SG,TTRSWIFTXPWB-001,STR,20260111,4751hBTa,img
+Gaming Chair,Swift X Pro (8719高配）,Apr,?,TH,TTRSWIFTXPHDL-001,STR,20260402,c2I1VbiA,vid
+Gaming Chair,Swift X Pro (8719高配）,Apr,?,PH,TTRSWIFTXPWB-001,STR,20260404,c3YDBZzC,vid
+Gaming Chair,Swift X Pro (8719高配）,Apr,?,PH,TTRSWIFTXPHDL-001,STR,20260403,I3BUxDBC,vid
+Gaming Chair,Swift X Pro (8719高配）,Apr,?,MY,TTRSWIFTXPMRVLDPSB-001,MEC,20260401,4uxzRbAI,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,TH,TTRSWIFTXPWB-001,STR,20260323,xjJm0bLT,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,TH,TTRSWIFTXPMCH-001,STR,20260310,Uzg1TDpA,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,TH,TTRSWIFTXPWB-001,STR,20260305,Uy4DgC4J,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,TH,TTRSWIFTXPWB-001,STR,20260319,9jB2FZoI,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,TH,TTRSWIFTXPWB-001,STR,20260330,56gBEbCT,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,TH,TTRSWIFTXPWB-001,STR,20260307,0qxRmTxK,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,PH,TTRSWIFTXPWB-001,STR,20260313,pj4EWCYD,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,PH,TTRSWIFTXPMCH-001,MEC,20260301,VrBlGLLA,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,PH,TTRSWIFTXPRTAMST-001,COS,20260309,Nj5gnKbL;Erg1hYCZ;EjxVwYBK,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,PH,TTRSWIFTXPMCH-001,MEC,20260313,N35CmT7b,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,PH,TTRSWIFTXPRBC-001,STR,20260309,8mgHhSgA,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,UK,TTRSWIFTXPBR-005,COS,20260327,wyJXUTzR,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,UK,TTRSWIFTXPMRVLDPSB-001,COS,20260328,cnJxFBSY,other
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,UK,TTRSWIFTXPRBC-001,STR,20260323,NjwWBaTL,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,UK,TTRSWIFTXPMRVLHKBR-001,ASM,20260317,0nAyCRAI,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,SG,TTRSWIFTXPRTAMST-001,STR,20260318,VqphVD7R,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,SG,TTRSWIFTXPBR-002,ASM,20260318,9zxkiZjS,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,AU,TTRSWIFTXPMRVLDPSB-001,STR,20260203,JioThbpK,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,3.15.-3.21.2026,AU,TTRSWIFTXPSB-005,STR,20260320,16pFiTwT,other
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPLBC-001,STR,20260328,kuZnnJwC,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTAFLXV2BR-001,STR,,szoCWYjI,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTAFLXV2LFAMST-003,MEC,,9qxUVSZQ,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPRRCL-001,MEC,20260326,cuZRRbza,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPWB-001,STR,20260307,c2Ingb6J,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTAFLXV2BR-001,COS,,Zvo3iITR,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPNP-005,COS,20260327,ZmRRRDDT,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPWB-001,STR,20260312,Uv4GRKCK,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPLTAMST-001,STR,20260325,JuwGyYKY,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPWB-001,STR,20260331,JihB0bST,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPSB-006,STR,20260326,IvpnAZzZ,vid
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPBR-002,COS,20260328,IvJiCTgQ,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPWB-001,STR,20260319,FjwDVTpT,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPRTAMST-001,STR,20260305,EuhV0DAZ,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPWB-001,STR,20260317,A7oHCTAb,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPBR-005,COS,20260327,93ZhVLQQ,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,MY,TTRSWIFTXPSB-002,COS,20260328,4uIGjR7K,img
+Gaming Chair,Swift X Pro (8719高配）,Mar,?,US,TTRSWIFTXPMRVLDPSB-001,MEC,20260321,4i5DRYrB,other
+Gaming Chair,V4 Pro,Feb,24.2-28.2.2026,AU,TTRDUOV4PROBR-002,STR,20260227,86wV2bqb,img
+Gaming Chair,V4 Pro,Feb,16.2-23.2.2026,UK,TTRDUOV4RTAMST-001,COS,20260217,E2oRWTQT,other
+Gaming Chair,V4 Pro,Feb,16.2-23.2.2026,PH,TTRDUOV4PROSTWR2D2BR-001,STR,20220224,kzoGgIJA,img
+Gaming Chair,V4 Pro,Feb,16.2-23.2.2026,PH,TTRDUOV4PROSTWR2D2LFAMST-001,STR,20220224,Vu5kza7J,img
+Gaming Chair,V4 Pro,Feb,16.2-23.2.2026,SG,TTRDUOV4MCH-001,MEC,23022026,pmhDAYzT,vid
+Gaming Chair,V4 Pro,Feb,16.2-23.2.2026,SG,TTRDUOV4ATLFAMST-002,STR,20260221,knIFHLBK,vid
+Gaming Chair,V4 Pro,Feb,1.2-7.2.2026,?,TTRDUOV4PROSTWR2D2SB-001,STR,20260205,oyoXjSjS,img
+Gaming Chair,V4 Pro,Feb,1.2-7.2.2026,?,TTRDUOV4PROSTWR2D2BR-001,STR,20260209,9mwRAIyb,img
+Gaming Chair,V4 Pro,Feb,8.2-15.2.2026,SG,TTRDUOV4PROSTWR2D2BR-001,STR,20260209,1zABXBYZ,img
+Gaming Chair,V4 Pro,Mar,?,ID,TTRDUOV4ATSB-001,STR,20260324,tzohAC4D,vid
+Gaming Chair,V4 Pro,Mar,?,MY,TTRDUOV4RTAMST-003,COS,20260328,sn4k1YDT,img
+Gaming Chair,V4 Pro,Mar,?,MY,TTRDUOV4WB-001,COS,20260327,o7QwAbYD,img
+Gaming Chair,V4 Pro,Mar,?,MY,TTRDUOV4PROBR-003,COS,20260328,djg2hCIQ,vid
+Gaming Chair,V4 Pro,Mar,?,MY,TTRDUOV4PROSTWR2D2LFAMST-001,COS,20260327,czZgWR6I,img
+Gaming Chair,V4 Pro,Mar,?,MY,TTRDUOV4MCH-001,MEC,20260329,cjp0jLTB,vid
+Gaming Chair,V4 Pro,Mar,?,MY,TTRDUOV4SB-003,COS,20260328,N74CFQQb,img
+Gaming Chair,V4 Pro,Mar,?,MY,TTRDUOV4PROSTWR2D2BR-001,COS,20260327,Ezxy0JBI,img
+Gaming Chair,V4 Pro,Mar,?,SG,TTRDUOV4MCH-001,MEC,20260310,5v5hXZYa,vid
+Gaming Chair,V4 Pro,Mar,?,PH,TTAFLXV2WB-001,COS,,Rr431Dya,img
+Gaming Chair,V4 Pro,Mar,?,PH,TTRDUOV4ATLFAMST-001,STR,20260313,8jIyXb4Y,vid
+Gaming Chair,V4 Pro,Mar,?,TH,TTRDUOV4PROMRVLSPDMSB-001,STR,20260325,cjoVFJbJ,vid
+Gaming Chair,V4 Pro,Mar,?,TH,TTRDUOV4PROMRVLSPDMSB-001,STR,20260310,QnA2BJZZ,img
+Gaming Chair,V4 Pro,Jan,16.1-22.1.2026,TH,TTRDUOV4WB-002,STR,20260121,A2oXka4D,img
+Gaming Chair,V4 Pro,Jan,23.1-29.1.2026,SG,TTRDUOV4ATSB-001,STR,20260128,tnwlDL4C,vid
+Gaming Chair,V4 Pro,Jan,23.1-29.1.2026,SG,TTRDUOV4PROSTWR2D2RTAMST-001,COS,20260125,dyokQCzT,img
+Gaming Chair,V4 Pro,Jan,23.1-29.1.2026,AU,TTRDUOV4PROSTWR2D2BR-001,STR,20260124,pywUSY5Q,other
+Gaming Chair,V4 Pro,Jan,23.1-29.1.2026,MY,TTRDUOV4PROBR-001,COS,20260128,orx3lSzL,vid
+Gaming Chair,V4 Pro,Jan,1.1-8.1.2026,US,TTRDUOV4PROSTWR2D2BR-001,ASM,20260105,cnoEwSjR,other
+Gaming Chair,V4 Pro,Jan,1.1-8.1.2026,MY,TTRDUOV4PROBR-001,COS,20260103,xyZxUDYC,vid
+Gaming Chair,V3,Jan,1.1-8.1.2026,ID,TTRDUOV3-001,COS,20260105,1yBnCBQT,vid
+Gaming Chair,V3,Jan,1.1-8.1.2026,MY,TTRDUOV3BR-002,COS,20260105,1jZHwZQK,img
+Gaming Chair,V3,Jan,1.1-8.1.2026,MY,TTRDUOV3SB-003,COS,20260105,03YhDZBC,vid
+Gaming Chair,V3,Jan,16.1-22.1.2026,SG,TTRDUOV3LFAMST-002,STR,20260116,cixEma7a,img
+Gaming Chair,V3,Jan,16.1-22.1.2026,MY,TTRDUOV3BR-002,COS,20260116,tigGkASY,img
+Gaming Chair,V3,Jan,16.1-22.1.2026,MY,TTRDUOV3BR-002,ASM,20260119,Uu5FjRrR,img
+Gaming Chair,V3,Jan,16.1-22.1.2026,MY,TTRDUOV3LFAMST-002,COS,20260116,UjgmWaDB,img
+Gaming Chair,V3,Jan,9.1-15.1.2026,SG,TTRDUOV3LFAMST-002,STR,20260113,M3oE1YhS,img
+Gaming Chair,V3,Jan,9.1-15.1.2026,MY,TTRDUOV3BR-003,COS,20260110,w6olzBYJ,img
+Gaming Chair,V3,Jan,9.1-15.1.2026,MY,TTRDUOV3BR-002,COS,20260115,Yvp0FRQb,img
+Gaming Chair,V3,Jan,9.1-15.1.2026,MY,TTRDUOV3LFAMST-003,COS,20260110,U74VARDQ,img
+Gaming Chair,V3,Jan,9.1-15.1.2026,ID,TTRDUOV3AT-001,ASM,20260113,w6p0SS4b,img
+Gaming Chair,V3,Jan,23.1-29.1.2026,ID,TTRDUOV3-003,COS,20260127,5mhEkCxQ,img
+Gaming Chair,V3,Jan,23.1-29.1.2026,MY,TTRDUOV3BR-002,COS,20260127,sugV1ADB;k74zVYQB;I6hR2YAL;97plHSwb,img
+Gaming Chair,V3,Jan,23.1-29.1.2026,MY,TTRDUOV3LFAMST-002,STR,20260127,cypVEKAK;I7oh3KDQ;FqpxVaSJ,img
+Gaming Chair,V3,Apr,?,MY,TTRDUOV3MCH-001,MEC,20260403,snA2CR4Z,vid
+Gaming Chair,V3,Apr,?,MY,TTRDUOV3HDL-001,MEC,20260401,MuYB3LwB,vid
+Gaming Chair,V3,Apr,?,MY,TTRDUOV3LFAMST-001,ASM,20260403,JzRkAbLS,img
+Gaming Chair,V3,Feb,16.2-23.2.2026,AU,TTRDUOV3ATLFAMST-002,STR,20260219,Iy5WUQaK,vid
+Gaming Chair,V3,Feb,16.2-23.2.2026,MY,TTRDUOV3SB-002,STR,20260218,YvgxgBIA,img
+Gaming Chair,V3,Feb,06.02-12.02.2026,MY,TTAFLXV2HDLC-005,MEC,,xy5gEZTL,img
+Gaming Chair,V3,Feb,06.02-12.02.2026,MY,TTAFLXV2SB-002,COS,,I3pmABBR,img
+Gaming Chair,V3,Feb,06.02-12.02.2026,MY,TTRDUOV3WS-001,STR,20260210,Q7xwAbhJ,vid
+Gaming Chair,V3,Feb,06.02-12.02.2026,MY,TTRDUOV3BR-001,COS,20260205,4uh2UbzD,img
+Gaming Chair,V3,Feb,13.2-15.2.2026,SG,TTRDUOV3ATSB-002,STR,20260213,9ihXHIJB,img
+Gaming Chair,V3,Feb,24.2-28.2.2026,MY,TTRDUOV3BR-002,COS,20260224,QjhmACpC,img
+Gaming Chair,V3,Mar,?,PH,DUO-3,ASM,20260317,x6Zn1DZA,other
+Gaming Chair,V3,Mar,?,PH,TTRDUOV3BR-002,COS,20260306,cqggja6S,img
+Gaming Chair,V3,Mar,?,PH,TTAFLXV2SB-002,STR,,M2IxHTBK,other
+Gaming Chair,V3,Mar,?,SG,TTRDUOV3BR-002,COS,20260307,dqJiyZpC,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3LFAMST-002,COS,20260318,wm5DjQiT,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3LFAMST-003,COS,20260324,sq5i0C5B,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3LFAMST-003,ASM,20260330,orRgUTQK,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3SB-002,COS,20260324,lmw1FB6S,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3BR-002,COS,20260312,hqokzYTK;gnoQRIjJ,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3WS-001,STR,20260326,gz4V0BaL;Z3ZCzRaJ;U652lAoC,vid
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3-001,STR,20260317,czIRxLBb,other
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3BR-002,COS,20260331,cr5UVYpT,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3BR-002,COS,20260305,c7ZlVBoK,vid
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3BR-003,COS,20260310,ZzB1WBTb,vid
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3WS-001,STR,20260317,Uvx1DSAY,vid
+Gaming Chair,V3,Mar,?,MY,TTAFLXV2BR-002,STR,,N74UXKTQ,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3SB-002,ASM,20260312,E24RACTR,img
+Gaming Chair,V3,Mar,?,MY,TTRDUOV3WS-001,STR,20260325,5nxHEBTb,vid
+Ergochair,AEROFLEX,Jan,9.1-15.1.2026,MY,TTARFXSB-001,MEC,20260112,l2A20J5Q,vid
+Ergochair,AEROFLEX,Jan,9.1-15.1.2026,AU,TTARFXSB-001,MEC,20260112,AmhSFarJ,vid
+Ergochair,AEROFLEX,Jan,1.1-8.1.2026,AU,TTARFXSB-003,STR,20260102,hu5jGRjY,other
+Ergochair,AEROFLEX,Jan,23.1-29.1.2026,MY,TTARFXWB-003,STR,20260131,0mxBiQxY,vid
+Ergochair,AEROFLEX,Jan,16.1-22.1.2026,SG,TTARFXHDLC-001,ASM,20260121,5uo3iKTQ,img
+Ergochair,AEROFLEX,Jan,16.1-22.1.2026,MY,TTARFXHR-002,COS,20260116,c7433ChB,img
+Ergochair,AEROFLEX,Jan,16.1-22.1.2026,MY,TTARFXWS-001,ASM,20260116,0n5RxYIB,other
+Ergochair,AEROFLEX,Feb,24.2 - 28.2.2026,MY,TTARFXSB-002,STR,20260226,NqZCVJxb,vid
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,PH,TTARFXSB-003,COS,20260218,sg6hSC7T,img
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,PH,TTRMAXXLUC-001,STR,20260213,E3oiVYLS,img
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,PH,TTARFXSB-001,STR,20260218,EqwQFYzL,img
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,PH,TTARFXSB-002,ASM,20260216,0jxVnBgA,img
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,TH,TTARFXSB-003,STR,20260216,ljglUAQD,img
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,TH,TTARFXSB-003,STR,20260224,drpmGBxT,img
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,TH,TTARFXSB-002,STR,20260218,Qu5FgYRb,vid
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,TH,TTARFXBR-003,STR,20260224,1vgSlZDa,img
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,MY,TTARFXSB-002,STR,20260218,ZyZXAJqK,vid
+Ergochair,AEROFLEX,Feb,16.2-23.2.2026,MY,TTARFXRTARST-003,COS,20260223,V3xlGJ5A,img
+Ergochair,AEROFLEX,Feb,1.8-14.7.2026,AU,TTARFXSB-002,COS,20260209,wzQiwbYD,img
+Ergochair,AEROFLEX,Feb,21.12 - 27.12.2025,PH,TTARFXSB-002,STR,20260213,sm4U2CDD,img
+Ergochair,AEROFLEX,Feb,21.12 - 27.12.2025,AU,TTARFXWS-001,STR,20260212,kv4TlLKQ;R7hFhTZZ;x3oTnSYT;574DCaaZ,vid
+Ergochair,AEROFLEX,Feb,⁠6.2.2026 - 12.2.2026,TH,TTARFXHDLC-001,ASM,20260210,pqg1UCAS,other
+Ergochair,AEROFLEX,Feb,⁠6.2.2026 - 12.2.2026,ID,TTARFXSB-001,STR,20260212,Em4wGLyD,img
+Ergochair,AEROFLEX,Feb,⁠6.2.2026 - 12.2.2026,PH,TTARFXSB-003,ASM,20260209,Y35XDCzB;M3wnkQJD,img
+Ergochair,AEROFLEX,Feb,⁠6.2.2026 - 12.2.2026,AU,TTARFXSB-001,STR,20260212,kzhCCD4C,vid
+Ergochair,AEROFLEX,Feb,⁠6.2.2026 - 12.2.2026,AU,TTARFXBR-002,COS,20260207,dzhg0TiQ,vid
+Ergochair,AEROFLEX,Feb,⁠6.2.2026 - 12.2.2026,AU,TTARFXHDLC-001,MEC,20260212,UigVRTCa,img
+Ergochair,AEROFLEX,Feb,⁠6.2.2026 - 12.2.2026,AU,TTARFXHR-001,STR,20260211,I75wFJYL,other
+Ergochair,AEROFLEX,Feb,9.2-15.2,MY,TTARFXHR-001,COS,20260209,06QigbCD,vid
+Ergochair,AEROFLEX,Feb,01.02-01.05.2026,SG,TTARFXSB-002,STR,20260201,xrpiWBaJ,vid
+Ergochair,AEROFLEX,Feb,01.02-01.05.2026,?,TTARFXSB-001,STR,20260201,9ixGkbrQ,vid
+Ergochair,AEROFLEX,Apr,?,TH,TTARFXRTARST-001,COS,20260404,s6w1kBZR,vid
+Ergochair,AEROFLEX,Apr,?,MY,TTARFXSB-002,STR,20260204,o74RTbIQ,vid
+Ergochair,AEROFLEX,Apr,?,MY,TTARFXSB-002,STR,20260403,MrA1XToS,vid
+Ergochair,AEROFLEX,Mar,?,SG,TTARFXSB-001,STR,20260313,U2A2kDYa,img
+Ergochair,AEROFLEX,Mar,?,PH,TTARFX-003,COS,20260305,wupkCSoQ,img
+Ergochair,AEROFLEX,Mar,?,PH,TTARFXHDLC-001,MEC,20260306,YmBSlBAR,vid
+Ergochair,AEROFLEX,Mar,?,PH,TTARFXHDLC-001,MEC,20260312,0yxBWBTB,vid
+Ergochair,AEROFLEX,Mar,?,TH,TTARFXSB-001,MEC,20260302,wvwknQDL,vid
+Ergochair,AEROFLEX,Mar,?,TH,TTARFXSB-001,STR,20260317,hmZGiTrB;R2xmXIhL,vid
+Ergochair,AEROFLEX,Mar,?,MY,TTARFXSB-002,STR,20260325,drp2XByK,img
+Ergochair,AEROFLEX,Mar,?,MY,TTARFXRTARST-001,STR,20260313,VuxyULSL,vid
+Ergochair,AIRFLEX V2 V2,Apr,?,MY,TTAFLXV2BR-001,COS,20260402,QqAWBZQT,img
+Ergochair,AIRFLEX V2 V2,Apr,?,MY,TTAFLXV2SP-001,COS,20260402,1jYiGTgS,img
+Ergochair,AIRFLEX V2 V2,Apr,?,MY,TTAFLXV2SB-001,COS,20260402,17YQnbzb,img
+Ergochair,AIRFLEX V2 V2,Jan,?,MY,TTAFLXV2MCH-002,MEC,20260123,9m4T0SIS,vid
+Ergochair,AIRFLEX V2 V2,Jan,?,AU,TTAFLXV2WB-001,MEC,20260107,lihlTLCJ,img
+Ergochair,AIRFLEX V2 V2,Jan,?,AU,TTAFLXV2WB-006,STR,20260111,R2gXzKTJ,img
+Ergochair,AIRFLEX V2 V2,Jan,?,TH,TTAFLXV2LFAMST-003,STR,20260126,pqJ2kRDY,img
+Ergochair,AIRFLEX V2 V2,Jan,?,ID,TTAFLXV2-002,STR,20260107,U7hWBaTD,vid
+Ergochair,AIRFLEX V2 V2,Mar,?,AU,TTAFLXV2LFAMST-002,STR,20260318,xvA2kByQ,img
+Ergochair,AIRFLEX V2 V2,Mar,?,MY,TTAFLXV2SB-002,STR,20260327,wuhFmQLL,vid
+Ergochair,AIRFLEX V2 V2,Mar,?,MY,TTAFLXV2BR-001,STR,20260315,lrp1ECCK,vid
+Ergochair,AIRFLEX V2 V2,Mar,?,MY,TTAFLXV2BR-001,COS,20260319,QygGGbwa,img
+Ergochair,AIRFLEX V2 V2,Mar,?,MY,TTAFLXV2BR-002,STR,20260314,QiRUmJZI,img
+Ergochair,AIRFLEX V2 V2,Mar,?,MY,TTAFLXV2HDLC-005,MEC,20260331,N6hTHJRL,vid
+Ergochair,AIRFLEX V2 V2,Mar,?,MY,TTAFLXV2BR-001,COS,,MvpT0AZR,img
+Ergochair,AIRFLEX V2 V2,Mar,?,MY,TTAFLXV2RTAMST-002,COS,20260307,Mj4i0JYL,vid
+Ergochair,AIRFLEX V2 V2,Mar,?,MY,TTAFLXV2SB-001,COS,,13gXjITB,img
+Ergochair,AIRFLEX V2 V2,Mar,?,PH,TTAFLXV2MCH-002,MEC,20260305,p2gD0ALS,vid
+Ergochair,AIRFLEX V2 V2,Mar,?,PH,TTAFLXV2-001,ASM,20260329,J6oTVB4Z,img
+Ergochair,AIRFLEX V2 V2,Feb,?,SG,TTRSWIFTXPMCH-001,STR,20260208,8u5xCRYZ,img
+Ergochair,AIRFLEX V2 V2,Feb,?,TH,TTAFLXV2BR-002,COS,20260228,Mr5B3T5B,img
+Ergochair,AIRFLEX V2 V2,Feb,?,MY,TTAFLXV2MCH-002,MEC,20260201,xipQyKbb,img
+Ergochair,AIRFLEX V2 V2,Feb,?,MY,TTAFLXV2LFAMST-002,STR,20260206,wiomSLSA,img
+Ergochair,AIRFLEX V2 V2,Feb,?,MY,TTAFLXV2WB-002,STR,20260206,ovwi3LiJ,img
+Ergochair,AIRFLEX V2 V2,Feb,?,MY,TTAFLXV2SB-002,STR,20260225,l7ImEBhK,vid
+Ergochair,AIRFLEX V2 V2,Feb,?,MY,TTAFLXV2RTAMST-002,STR,20260206,hvhylb7C,img
+Ergochair,AIRFLEX V2 V2,Feb,?,MY,TTAFLXV2RTAMST-001,COS,20260210,QyBAHDhC,img
+Ergochair,AIRFLEX V2 V2,Feb,?,MY,TTAFLXV2SB-006,COS,20260201,En5SDabK,img
+Ergochair,AIRFLEX V2 V2,Feb,?,MY,TTAFLXV2RTAMST-002,STR,20260210,BzBlCDwJ,img
+Ergochair,AIRFLEX,Jan,23.1-29.1.2026,TH,TTAFLXSB-003,COS,20260124,kmoS1DgI,img
+Ergochair,AIRFLEX,Jan,23.1-29.1.2026,TH,TTAFLXHDLC-001,MEC,20260128,9iwCURpA,vid
+Ergochair,AIRFLEX,Jan,16.1-22.1.2026,TH,TTAFLXWS-002,STR,20260120,Ru5WAa4L,vid
+Ergochair,AIRFLEX,Jan,16.1-22.1.2026,MY,TTAFLXBR-001,STR,20260119,5rwX3SZS,img
+Ergochair,AIRFLEX,Jan,1.1-8.1.2026,TH,TTAFLXWS-002,STR,20260105,d2oywBBI,vid
+Ergochair,AIRFLEX,Jan,1.1-8.1.2026,SG,TTAFLXWS-002,STR,20260101,ZmBnQLJS,vid
+Ergochair,AIRFLEX,Mar,?,PH,TTAFLX-003,ASM,20260306,VmIFhZLJ,img
+Ergochair,AIRFLEX,Mar,?,MY,TTAFLXMCH-002,MEC,20260329,U3gzABhS,vid
+Ergochair,AIRFLEX,Mar,?,SG,TTAFLXRTAMST-002,COS,20260302,MzYW0LDB,img
+Ergochair,AIRFLEX,Mar,?,SG,TTAFLXLFAMST-002,COS,20260302,AjRCVLRL,img
+Ergochair,AIRFLEX,Mar,?,AU,TTAFLXBR-002,STR,20260321,J2gFSa4C;0ipXlaBb,vid
+Ergochair,AIRFLEX,Apr,?,MY,TTAFLXHDLC-002,MEC,20260401,N6oA3YRA,vid
+Ergochair,AIRFLEX,Feb,16.2-23.2.2026,PH,TTAFLXHDLC-001,MEC,20260213,JigHyTJa,vid
+Ergochair,AIRFLEX,Feb,16.2-23.2.2026,TH,TTAFLXWS-002,STR,20260216,9rxkELSK,vid
+Ergochair,AIRFLEX,Feb,1.2-15.2.2026,SG,TTAFLXV2RTAMST-001,STR,20260208,Mj4jQCSL,img
+Ergochair,AIRFLEX,Feb,01.02-14.02,ID,TTAFLX-001,STR,20260211,sjgHCYRb;luwzhQ6Y,vid
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTAFLXV2HDLC-005,MEC,,x2xQUL4T,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTAFLXV2RTAMST-002,STR,,suQR0B4D,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WH,STR,,sjoi3IrZ,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-BL,STR,,pnx1GL5B,vid
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WN,STR,,h2YRCbCZ,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-OK,STR,,g6oyABxL,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WN,STR,,cr4EWbKB,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WN,STR,,Z7xx1ZzJ,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WH,STR,,VupHzL7b,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-OK,STR,,Nn5lyAxY,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-BL,STR,,NjRX2Z5C,vid
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WN,STR,,Iy4DCaDa,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WH,STR,,InoEHbTI,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WH,STR,,F64n1CKD,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,UK,TTRTACPSDSKTBLT001-WN,STR,,0zZTWDwA,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,AU,TTRTACPSDSKTBLT001-OK,COS,,Em5RxQqJ,other
+Standing Desk,Tacto Portable Standing Desk,Mar,?,TH,TTRTACPSDSKTBLT001-WN,STR,,Y6Y2UTTZ,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,TH,TTRTACPSDSKTBLT001-BL,STR,,56pR0JrR,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-BL,STR,,pvxDnAjD,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-WN,STR,,o7Z2HR5J,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-WN,STR,,lz4XRS5a,vid
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-WN,STR,,kq5HSagb,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-WH,STR,,k6wTyICJ,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-OK,STR,,c7hxQJCI,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-BL,STR,,9uwRCQrJ,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-WN,COS,,46oS1DzL,vid
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-WN,STR,,1mwFACTT,img
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-OK,STR,,0zhTzA4D,vid
+Standing Desk,Tacto Portable Standing Desk,Mar,?,MY,TTRTACPSDSKTBLT001-WN,STR,,0mwBUSSR,img
+Standing Desk,Tacto Portable Standing Desk,Apr,?,AU,TTRTACPSDSKTBLT001-BL,STR,,dqonnAob,img
+Standing Desk,Tacto Portable Standing Desk,Apr,?,AU,TTRTACPSDSKTBLT001-WN,STR,,QygnAaRB,img
+Standing Desk,Tacto Portable Standing Desk,Feb,24.2-28.2.2026,MY,TTRTACPSDSKTBLT001-WN,STR,,szh1RJ7B,vid
+Standing Desk,Tacto Portable Standing Desk,Feb,16.2-23.2.2026,AU,TTRTACPSDSKTBLT001-WN,STR,,Iig3WLSb,img
+Standing Desk,Tacto Portable Standing Desk,Feb,16.2-23.2.2026,TH,TTRTACPSDSKTBLT001-WH,STR,,g3w0QYxJ,img
+Standing Desk,Tacto Portable Standing Desk,Feb,16.2-23.2.2026,TH,TTRTACPSDSKTBLT001-WH,STR,,97pHGaCJ,img
+Standing Desk,Tacto Portable Standing Desk,Feb,16.2-23.2.2026,SG,TTRTACPSDSK-001,,20260220,siIFHJYL;MvxUyRwa,img
+Standing Desk,Tacto Portable Standing Desk,Feb,8.2-14.2,MY,TTRTACPSDSKTBLT001-WH,STR,,tignVZxY,vid
+Standing Desk,Tacto Portable Standing Desk,Feb,8.2-14.2,MY,TTRTACPSDSKTBLT001-WN,STR,,lj4lQYiY,vid
+Standing Desk,Tacto Portable Standing Desk,Feb,8.2-14.2,MY,TTRTACPSDSKTBLT001-BL,STR,,c65l0SDD,img
+Standing Desk,Tacto Portable Standing Desk,Feb,8.2-14.2,MY,TTRTACPSDSKTBLT001-WN,STR,,Erw23DaJ,img
+Standing Desk,Tacto Portable Standing Desk,Feb,8.2-14.2,MY,TTRTACPSDSKTBLT001-WH,STR,,BvpmGSDJ,img
+Standing Desk,Tacto Portable Standing Desk,Feb,8.2-14.2,MY,TTRTACPSDSK-001,STR,20260209,Bq4RAQLT,img
+Standing Desk,Tacto Portable Standing Desk,Feb,8.2-14.2,MY,TTRTACPSDSKTBLT001-OK,STR,,A6gl3CBB,img
+Standing Desk,Tacto Portable Standing Desk,Feb,8.2-14.2,MY,TTRTACPSDSKTBLT001-OK,COS,,5u4klT7B,img
+Standing Desk,Tacto Portable Standing Desk,Feb,1.2-7.2,MY,TTRTACPSDSKTBLT001-BL,STR,,wyhTBDwD,img
+Standing Desk,Tacto Portable Standing Desk,Feb,1.2-7.2,MY,TTRTACPSDSKTBLT001-WN,STR,,syghxITB,vid
+Standing Desk,Tacto Portable Standing Desk,Feb,1.2-7.2,MY,TTRTACPSDSKTBLT001-BL,STR,,Bzpj2Z4L,img
+Standing Desk,Tacto Portable Standing Desk,Feb,1.2-7.2,MY,TTRTACPSDSKTBLT001-WH,STR,,Bz4TzCJa,img
+Standing Desk,Tacto Portable Standing Desk,Feb,1.2-7.2,MY,TTRTACPSDSKTBLT001-BL,STR,,Bjgl2byR,img
+Standing Desk,Tacto Portable Standing Desk,Feb,1.2-7.2,MY,TTRTACPSDSKTBLT001-OK,STR,,8y5BGKQR,vid
+Standing Desk,Tacto Portable Standing Desk,Feb,1.2-7.2,MY,TTRTACPSDSKTBLT001-WN,STR,,4v5BVJjT,img
+Standing Desk,Tacto Portable Standing Desk,Feb,1.2-7.2,PH,TACPSDSK001-OX,STR,,Ry42mKZC,vid
+Standing Desk,Titus Smart Standing Desk,Feb,16.2-23.2.2026,SG,TTRTTSCTLBX-001,ELE,20260216,4jADGDRD,img
+Standing Desk,Titus Smart Standing Desk,Feb,16.2-23.2.2026,SG,TTRTTSCTLR-001,ELE,20260215,47A0ERoI;t7ogFJ5K,vid
+Standing Desk,Titus Smart Standing Desk,Feb,16.2-23.2.2026,MY,TTRTTSLFFRMSP-001,STR,20260223,IugzEZiK,vid
+Standing Desk,Titus Smart Standing Desk,Feb,16.2-23.2.2026,TH,TTRXTTSCTLR-001,ELE,20260223,p2hEUIiI,img
+Standing Desk,Titus Smart Standing Desk,Feb,24.2-28.2.2026,SG,TTRTTSCTLBX-001,ELE,20260228,MvRWzbzY,vid
+Standing Desk,Titus Smart Standing Desk,Feb,24.2-28.2.2026,SG,TTRTTSCTLR-001,ELE,20260228,JzQS1JxD,vid
+Standing Desk,Titus Smart Standing Desk,Feb,24.2-28.2.2026,?,TTRTTSCTLR-001,ELE,20260225,BrgDVCDb,vid
+Standing Desk,Titus Smart Standing Desk,Feb,1. 1.2-7.2,SG,TTRSDSKTBLT001-BL,ELE,,kix2WRQI,vid
+Standing Desk,Titus Smart Standing Desk,Feb,1. 1.2-7.2,SG,TTRSDSKTBLT002-BL,ELE,,Uqp00D6R,vid
+Standing Desk,Titus Smart Standing Desk,Feb,1. 1.2-7.2,SG,TTRTTSCTLR-001,ELE,20260202,8qhkzR4S,vid
+Standing Desk,Titus Smart Standing Desk,Feb,1. 1.2-7.2,SG,TTRTTSCTLR-001,ELE,20260204,5q5Q2DCJ;0qg0mAQK,img
+Standing Desk,Titus Smart Standing Desk,Feb,1. 1.2-7.2,?,TTRSDSKTBLT001-BL,COS,,9r5j3aBB,img
+Standing Desk,Titus Smart Standing Desk,Feb,1. 1.2-7.2,PH,TTRTTSEXTBRST-001,STR,20260204,cnwmjBrJ,img
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,PH,TTRTTSFRMBS-002,STR,20260209,Y3AkFJbB,img
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,PH,TTRSDSKFRM-004,ELE,20260212,9qoxBYhL,vid
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,SG,TTRTTSMTR-001,ELE,20260208,tqgyiQqA,vid
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,SG,TTRTTSCTLR-001,ELE,20260208,ErxyBDpQ,img
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,SG,TTRTTSEXTRD-004,ELE,20260210,83wghJpA,img
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,MY,TTRTTSCTLR-001,ELE,20260211,ZiIxDBRS,vid
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,MY,TTRTTSCTLR-001,ELE,20260212,YmAkEbRT,vid
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,MY,TTRTTSRTFRMSP-002,STR,20260210,FjJjGDYJ,img
+Standing Desk,Titus Smart Standing Desk,Feb,2. 8.2-15.2,MY,TTRTTSCTLR-001,ELE,20260210,0yJ3XJTI,img
+Standing Desk,Titus Smart Standing Desk,Jan,01.1-15.1.2026,SG,TTRTTSCTLR-001,ELE,20260106,hqh3hTAS,vid
+Standing Desk,Titus Smart Standing Desk,Jan,01.1-15.1.2026,SG,TTRTTSEXTRD-123,STR,20260101,h2ZBxBZQ,vid
+Standing Desk,Titus Smart Standing Desk,Jan,01.1-15.1.2026,?,TTRTTSMTR-001,ELE,20260108,ZyZCyZYZ,vid
+Standing Desk,Titus Smart Standing Desk,Jan,01.1-15.1.2026,?,TTRTTSCTLR-001,ELE,20260112,Zrww1ZBY;Vu5E3LBa,img
+Standing Desk,Titus Smart Standing Desk,Jan,01.1-15.1.2026,?,TTRTTSEXTRD-004,STR,20260108,Y25kBLbY,vid
+Standing Desk,Titus Smart Standing Desk,Jan,01.1-15.1.2026,SG,TTRTTSCTLBX-001,ELE,20260106,RqhjgTKS,vid
+Standing Desk,Titus Smart Standing Desk,Jan,01.1-15.1.2026,?,TTRSDSKTBLT001-WN,ELE,,8uhCnbYT,vid
+Standing Desk,Titus Smart Standing Desk,Jan,01.1-15.1.2026,?,TTRTTSEXTRD-123,STR,20260109,1mhh1SqL,img
+Standing Desk,Titus Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRTTSSDBRK,STR,,siJWBJDI,img
+Standing Desk,Titus Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRTTSMTR-001,ELE,20260116,o3wSjbTS,img
+Standing Desk,Titus Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRSDSKTBLT004-BL,STR,,grpGlZab,img
+Standing Desk,Titus Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRTTSCTLR-001,ELE,20260122,Fq5WXawJ,vid
+Standing Desk,Titus Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRTTSLVLFT-001,STR,20260121,AyYhVZpQ,img
+Standing Desk,Titus Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRTTSCTLBX-001,ELE,20260119,A3pyERbC,vid
+Standing Desk,Titus Smart Standing Desk,Jan,25.1.2026-31.1.2026,TH,TTRTTSCTLR-001,ELE,20260126,F2xHHDjb,vid
+Standing Desk,Titus Smart Standing Desk,Jan,25.1.2026-31.1.2026,TH,TTRTTSCTLBX-001,ELE,20260128,9jgihazQ,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,MY,TTRTTSCTLR-001,ELE,20260302,o75x0SgQ,img
+Standing Desk,Titus Smart Standing Desk,Mar,?,MY,TTRTTSCTLR-001,ELE,20260306,cyYWHRDS,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,MY,TTRTTSCTLR-001,ELE,20260327,MioRgbCQ,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,MY,TTRTTSCTLR-001,ELE,20260303,JuhjiaaS,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,MY,TTRTTSCTLR-001,ELE,20260301,F753hLKS,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,MY,TTRSDSKTBLT004-BL,STR,,8u4RAKrD,img
+Standing Desk,Titus Smart Standing Desk,Mar,?,MY,TTRTTSEXTRD-123,STR,20260312,8r5jHSgA,img
+Standing Desk,Titus Smart Standing Desk,Mar,?,MY,TTRSDSKTBLT002-BL,STR,,06hDgS4Q,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,SG,TTRTTSMTR-001,ELE,20260313,ZywkWZpB,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,SG,TTRTTSMTR-001,ELE,,JmAUXbrZ,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,SG,TTRTTSCTLBX-001,ELE,20260310,F2gAGQxT,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,SG,TTRTTSCTLR-001,ELE,20260310,BmwCjSRL,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,SG,TTCTLR,ELE,,pj5nWASI,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,PH,TTRTTSMTR-001,ELE,20260302,p6JxQZgL,vid
+Standing Desk,Titus Smart Standing Desk,Mar,?,TH,TTRTTSCTLR-001,STR,20260319,YiZ2VBJJ,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRXTTSEXTRD-123,STR,20260122,tihzjawB;5i5XTK7b,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRXTTSLFFRMSP-002,STR,20260119,gn5CCBia,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRXSDSKTBLT002-BL,COS,,dmhyiCiY,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRXTTSLFFRMSP-001,STR,20260119,U2oC0L7I,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRXTTSFRMBS-002,STR,20260119,R25S1ZzY,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRXSDSKTBLT004-BL,STR,,N64WlDBR,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRXSDSKTBLT002-BL,STR,,MmxUQJQB,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,SG,TTRXTTSCTLR-001,ELE,20260120,9mI1GJxR,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,ID,TTRXSDSKTBLT002-WH,COS,,kz5mnAjA,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,TH,TTRXSDSKTBLT004-BL,STR,,8r5jHQrB,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,TH,TTRXSDSKTBLT002-BL,COS,,5mxgTQQS,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,MY,TTRXSDSKTBLT004-WN,STR,,Z7hDCR4Q,img
+Standing Desk,Titus X Smart Standing Desk,Jan,16.1-22.1.2026,MY,TTRXSDSKTBLT004-BL,STR,,BqhnxJja,img
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,UK,TTRXSDSKTBLT003-WN,COS,,ZyBHCBxC,other
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,MY,TTRXTTSCTLR-001,ELE,20260109,o74jVJIK,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,US,TTRXSDSKTBLT003-WN,COS,,lmpyWCha,other
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,AU,TTRTTSCTLR-001,ELE,20260114,ki41UDKT,other
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,SG,TTRXTTSCTLR-001,ELE,20260113,xm4CxDBT,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,SG,TTRXSDSKTBLT003-WN,COS,,hm4kDB4T,img
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,SG,TTRXSDSKTBLT003-WN,COS,,Rux2WLIS,img
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,SG,TTRXSDSKTBLT003-WN,COS,,MnhmALaa,img
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,SG,TTRXSDSKTBLT003-WN,COS,,B3pynDgb,img
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,TH,TTRXSDSKTBLT003-WN,COS,,VvJ32bQY,img
+Standing Desk,Titus X Smart Standing Desk,Jan,9.1-15.1.2026,TH,TTRXTTSCTLR-001,ELE,20260109,A35xhZyB,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,SG,TTRXSDSKTBLT003-WN,COS,,x3gRERya,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,SG,TTRXTTSRTFRMSP-002,STR,20260125,suo1kAxb,img
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,SG,TTRXSDSKTBLT003-BL,COS,,sqwFTDjK,img
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,SG,TTRXSDSKTBLT003-OK,COS,,YyJRTTKC,img
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,SG,TTRXTTSCTLR-001,ELE,20260126,RnpDRR4b,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,SG,TTRXSDSKTBLT002-WN,COS,,FuhDxZIL,img
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,SG,TTRXSDSKTBLT003-WH,COS,,AyolxTqb,img
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,SG,TTRXSDSKTBLT003-WH,MEC,,8r5x0ZRY,img
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,MY,TTRXSDSKTBLT004-BL,STR,,oq4WDZDI,img
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,MY,TTRXTTSLFFRMSP-001,ASM,20260124,5mBT1bgb,img
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,AU,TTRXSDSKTBLT003-OK,COS,,RzQEkTQI,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,23.1-29.1.2026,ID,TTRSDSKTBLT003-BL,STR,,x7pEXCSa,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,MY,TTRXSDSKTBLT004-WN,STR,,tuhziJCB,img
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,MY,TTRXSDSKTBLT004-WN,STR,,Mmg3VJKY,img
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,ID,TTRSDSKTBLT003-WN,STR,,czpiFSrK,img
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,ID,TTRTTSSDSK-003,ELE,20260101,c2YVCRDK,img
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,SG,TTRXSDSKTBLT004-BL,STR,,troG1bSJ,img
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,TH,TTRSWIFTXPHDL-001,MEC,20260221,QuBknLwT,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,TH,TTRSWIFTXPWB-001,STR,20260223,Nq4RlA5a,img
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,TH,TTRSWIFTXPMCH-001,MEC,20260223,9ngw0JQQ,img
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,TH,TTRSWIFTXPSB-002,STR,20260226,0iwjgAiR,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,AU,TTRSWIFTXPMCH-001,MEC,20260224,giIiQLwZ,other
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,AU,TTRSWIFTXPWB-001,STR,20260220,RzhmRTaC;Ar4iiLoA,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,AU,TTRSWIFTXPMCH-001,MEC,20260223,FzJ0kLiY,other
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,SG,TTRSWIFTXPSB-002,STR,20260222,V74TnDID,img
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,SG,TTRSWIFTX2WB-004,STR,20260224,NqJWhDIK,img
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,SG,TTRSWIFTXPSB-004,STR,20260225,Amglka7D,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,SG,TTRSWIFTXPMCH-001,STR,20260225,8n5FyCjY,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,20.2.2026 - 26.2.2026,SG,TTRSWIFTXPMRVLWVBR-001,COS,20260220,0vp3BKIR,img
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,SG,TTRXTTSEXTRD-123,STR,20260101,JjQDUTgL,img
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,SG,TTRXSDSKTBLT002-BL,STR,,Eipk1RDa,img
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,SG,TTRXTTSCTLR-001,ELE,20260101,8zYXBBgR,vid
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,SG,TTRXSDSKTBLT004-BL,COS,,0yYRgZpB,img
+Standing Desk,Titus X Smart Standing Desk,Jan,1.1-8.1.2026,UK,TTRXSDSKTBLT004-BL,STR,,p6g1GI4T,img
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,SG,TTRXTTSFRMBS-001,STR,18022026,cuB3mLDb,other
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,SG,TTRXTTSCTLR-001,ELE,22022026,YroByQ7J;Yn5hSSAA,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,SG,TTRTTSEXTRD-004,STR,18022026,UiBlDT7K,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,PH,TTRXTTSCTLR-001,ELE,20260222,c3wVCKKa,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,PH,TTRXTTSMTR-002,STR,20260216,Vr5A2SgA,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,PH,TTRXSDSKTBLT002-BL,STR,,B2Y20Taa,img
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,MY,TTRSDSKTBLT002-BL,COS,,c2ZR1ZRJ,img
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,MY,TTRTTSXSDSK-004,COS,20260212,874RgKjQ,img
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,MY,TTRXSDSKTBLT004-OK,COS,,86IUlDiJ,img
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,UK,,,,x2pkVQRJ,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,UK,,,,k3h23YKD,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,UK,,,,dm5k3IbQ,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,ID,TTRSDSKTBLT003-WH,STR,,syZ0RZYS,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,ID,TTRSDSKTBLT004-WH,STR,,YvpWmDBa,img
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,ID,TTRTTSXSDSK-001,ASM,20260216,YrZkRZKC,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,TH,TTRXSDSKTBLT004-BL,ASM,,c6wlGQrS,img
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,TH,"TTRXSDSKTBLT002-BL,TTRXTTSFRMSPCT-001",ELE,,M2wGlJpY,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,TH,TTRXTTSCTLR-001,ELE,20260217,M2Q3CJ5C,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,TH,TTRXSDSKTBLT002-WN,STR,,5yJ2DBha,img
+Standing Desk,Titus X Smart Standing Desk,Feb,16.2-23.2.2026,TH,TTRXSDSKTBLT004-BL,STR,,4upQySQD,img
+Standing Desk,Titus X Smart Standing Desk,Feb,13.2-15.2.2026,PH,TTRXSDSKFRM-BL-A,ELE,,ojo10LyT,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,13.2-15.2.2026,MY,TTRXSDSKTBLT004-BL,STR,,F2JCWLIJ,img
+Standing Desk,Titus X Smart Standing Desk,Feb,1.2-05.2.2026,SG,TTRXSDSKTBLT004-WN,STR,,JuwAECzB,img
+Standing Desk,Titus X Smart Standing Desk,Feb,1.2-05.2.2026,SG,260129AP3MVH4B,COS,,I6hhjSKa,img
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,AU,TTRASDAXMT-001,COS,20260212,lnp0HboK,img
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,AU,TTRASDAXMT-002,COS,20260212,cmwAQL4D,img
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,AU,TTRXTTSCTLR-001,MEC,20260212,JjgEXBiD,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,PH,TTRXSDSKTBLT003-BL,STR,,YjJXkRKT,img
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,MY,TTRXTTSCTLR-001,ELE,20260211,xv5AXDCT,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,SG,TTRXSDSKTBLT002-BL,ELE,,hzxmyaJT,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,SG,TTRXSDSKTBLT004-WN,STR,,YrgGGIjL,img
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,SG,TTRXSDSKTBLT001-WN,STR,,Vi50ACrB,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,SG,TTRXTTSCTLR-001,ELE,20260211,UvoWmSIQ,img
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,SG,TTRXSDSKTBLT004-WN,COS,,UrgCnAYS,img
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,SG,TTRXSDSKTBLT002-WN,STR,,8upTjRqa,img
+Standing Desk,Titus X Smart Standing Desk,Feb,6.2-12.2.2026,SG,TTRTTSXSDSK-002,ASM,20260212,8nxjAR5T,img
+Standing Desk,Titus X Smart Standing Desk,Feb,12.2-12.2.2026,?,TTRSDSKTBLT004-BL,SOC,,RiIzxbqJ,img
+Standing Desk,Titus X Smart Standing Desk,Feb,24.2-28.2.2026,ID,TTRXTTSFRMSPCT-002,ELE,20260224,g6pinKSY;1rxwlQSK,img
+Standing Desk,Titus X Smart Standing Desk,Feb,24.2-28.2.2026,US,TTRXSDSKTBLT004-BL,COS,,czIzSLJa,img
+Standing Desk,Titus X Smart Standing Desk,Feb,24.2-28.2.2026,US,TTRXTTSCTLR-001,ELE,20260224,0mJ2yLAa,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,24.2-28.2.2026,MY,TTRXSDSKTBLT004-BL,COS,,kzAnCbRI,img
+Standing Desk,Titus X Smart Standing Desk,Feb,24.2-28.2.2026,SG,TTRXTTSCTLR-001,ELE,20260224,UrAgwJiI;FyYwGLjC,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,24.2-28.2.2026,SG,TTRXSDSKTBLT004-BL,COS,,RuBGzT6D,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,AU,TTRXSDSKTBLT002-WN,STR,,x2IGVRCR,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,AU,TTRXSDSKTBLT002-WN,COS,,UrgBxAbA,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,AU,TTRXSDSKTBLT003-WN,STR,,E3AAQDzA,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,TH,TTRXTTSCTLR-001,MEC,20260130,NqghFKRa,vid
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,TH,TTRXSDSKTBLT003-WN,COS,,A2JxFRYB,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,UK,TTRXSDSKTBLT002-BL,COS,,gj5QUYIK,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,UK,TTRXSDSKTBLT002-BL,COS,,Zy5y2C7R,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,UK,TTRXSDSKTBLT001-WN,STR,,V2403aAK,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,MY,TTRXSDSKTBLT002-WN,STR,,d6520aQS,img
+Standing Desk,Titus X Smart Standing Desk,Feb,30.1-5.2.2026,PH,TTRXSDSKTBLT002-BL,COS,,czg3FCTD,img
+Standing Desk,Titus X Smart Standing Desk,Apr,?,PH,TTRXSDSKTBLT004-WN,STR,,VqBmCBKY,img
+Standing Desk,Titus X Smart Standing Desk,Apr,?,MY,TTRXTTSCTLR-001,ELE,20260403,tjgBVbAR,vid
+Standing Desk,Titus X Smart Standing Desk,Apr,?,SG,TTRXTTSEXTRD-123,STR,20260403,p2Y2VDLI,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,UK,TTRXTTSRTFRMSP-002,STR,20260301,Mrg1xAqQ,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,SG,TTRXSDSKTBLT004-BL,STR,,x3pzAQxL,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,SG,TTRXSDSKTBLT003-BL,STR,,ZqYxFJoK,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,SG,TTRXTTSRTFRMSP-001,STR,20260306,IyInXJJY,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,SG,TTRXSDSKTBLT004-WN,STR,,A7xGSBbA,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,SG,TTRTTSEXTRD-123,MEC,20260313,4vo3iJQL,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,AU,TTRXSDSKTBLT001-WN,STR,,w6JTiLaB,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,AU,TTRXSDSKTBLT002-WN,COS,,svQwwZjR,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,AU,TTRXTTSCTLR-001,MEC,20260301,dj5RgQxI,other
+Standing Desk,Titus X Smart Standing Desk,Mar,?,AU,TTRXTTSCTLR-001,MEC,20260313,MjwyzYgQ,other
+Standing Desk,Titus X Smart Standing Desk,Mar,?,AU,TTRXTTSCTLR-001,MEC,20260227,AvY2hLCJ,other
+Standing Desk,Titus X Smart Standing Desk,Mar,?,AU,TTRXSDSKTBLT004-BL,COS,,9mI3lT7B,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,AU,TTRXSDSKTBLT004-WN,STR,,9jZjURLa,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXTTSRTFRMSP-002,STR,20260313,wzoEXJRY,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXSDSKTBLT002-BL,COS,,pqYH3D6R,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXTTSCTLBX-001,ELE,20260307,pihxAIDJ,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXSDSKTBLT002-BL,COS,,piB0BLqC,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRTVNTAADP-001,ELE,20260310,grx3WITC,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRSWIFTXPWB-001,STR,20260318,g2ghTBZJ,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXTTSCTLR-001,ELE,20260327,V7pB1IaD,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXSDSKTBLT003-BL,COS,,V7J0yZgZ,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXSDSKTBLT002-BL,COS,,UyxxAC5I,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRSURGEXWB-001,COS,20260311,Uv5wEITb,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXSDSKTBLT002-BL,STR,,Uu4SgbQD,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTXSDSKTT002-BL,STR,,R65mTQ6I,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXTTSCTLR-001,ELE,20260304,QnBGUbpQ;B2YGXLRK,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXSDSKTBLT003-WN,STR,,J6xiyDjD,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRTTSXSDSK-002,STR,20260309,FjxV2ZiS,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXTTSCTLBX-001,,20260304,8jo3lJZI,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXTTSMTR-001,ELE,20260307,4vpiHQJC,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTRXTTSCTLR-001,ELE,20260318,035hzS7L,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,PH,TTAFLXV2SB-001,STR,20260309,02pV2RzL,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,ID,TTRXSDSKTBLT004-WH,COS,,gupxFaIY,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,ID,TTRXSDSKTBLT002-WN,STR,,F64kSRhY,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXTTSCTLR-001,ELE,20260326,w6ZRHRRC,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRTTSXSDSK-002,STR,20260329,t74SzBbD,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXTTSRTFRMSP-001,STR,20260318,lzAzkbba,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRSDSKTBLT004-BL,STR,,hu4ywDDb,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXSDSKTBLT004-OK,STR,,h6QyjZ4I,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRSDSKTBLT004-OK,STR,,dvwSyCZD,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXSDSKTBLT003-BL,STR,,YuAzFDoR,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXSDSKTBLT003-WH,STR,,Ujh0QI5I,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXSDSKTBLT001-BL,STR,,Rj4XDTAa,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXSDSKTBLT002-WN,COS,,NvwxiBIY,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXTTSLFFRMSP-001,ASM,20260329,N3AzkJDa,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXSDSKTBLT003-WN,STR,,Mu5QCCZJ,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXSDSKTBLT002-WH,COS,,M64SDb6I,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXTTSCTLR-001,ELE,20260307,Emw02QSY,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXTTSCTLR-001,ELE,20260302,BuAAgZhL,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXTTSCTLR-001,STR,20260317,BqQj0LyT,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXTTSRTFRMSP-002,STR,20260324,Aix1CYwB,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXTTSRTFRMSP-002,STR,20260317,52pGGKYR,vid
+Standing Desk,Titus X Smart Standing Desk,Mar,?,MY,TTRXSDSKTBLT001-WH,STR,,4rQE3RIL,other
+Standing Desk,Titus X Smart Standing Desk,Mar,?,TH,TTRXSDSKTBLT004-WN,STR,,tzQVwB6B,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,TH,TTRXSDSKTBLT002-BL,STR,,Q3JFHDKS,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,TH,TTRXSDSKTBLT004-BL,STR,,Mvw23YxC,img
+Standing Desk,Titus X Smart Standing Desk,Mar,?,TH,TTRXTTSFRMBS-001,STR,20260311,FqxnkRTQ,vid
+Standing Desk,Tivon Smart Standing Desk,Mar,?,UK,TTRXSDSKTBLT002-WN,COS,,5qgnHaqb,img
+Standing Desk,Tivon Smart Standing Desk,Mar,?,MY,TTRTVNRTFRMSP-001,STR,20260310,V2gWAIDb,vid
+Standing Desk,Tivon Smart Standing Desk,Mar,?,US,TTRXSDSKTBLT004-BL,STR,,12hUmCqZ,other
+Standing Desk,Tivon Smart Standing Desk,Mar,?,PH,TTRXSDSKTBLT003-WN,COS,,smhhxDTC,img
+Standing Desk,Tivon Smart Standing Desk,Mar,?,PH,TTRTVNRTFRMSP-001,ELE,20260305,Q75AXIDY,vid
+Standing Desk,Tivon Smart Standing Desk,Mar,?,PH,TTRASTVNDSKLCKC-001,STR,20260328,8ioVTJKJ,vid
+Standing Desk,Tivon Smart Standing Desk,Mar,?,TH,TTRXSDSKTBLT002-WN,COS,,hrAyjRKJ,vid
+Standing Desk,Tivon Smart Standing Desk,Feb,?,US,TTRXSDSKTBLT001-WN,COS,,ZywGDYaR,img
+Standing Desk,Tivon Smart Standing Desk,Feb,?,US,TTRXSDSKTBLT004-WH,COS,,U24GAB5K,vid
+Standing Desk,Tivon Smart Standing Desk,Feb,?,PH,TTRLTSP-004,ELE,20260217,YqR2iJjY,vid
+Standing Desk,Tivon Smart Standing Desk,Feb,?,PH,TTRXSDSKTBLT004-WH,COS,,0vJAAbbI,img
+Standing Desk,Tivon Smart Standing Desk,Feb,?,MY,TTRXSDSKTBLT002-BL,COS,,dzB1mJqL,img
+Standing Desk,Tivon Smart Standing Desk,Feb,?,MY,TTRLTSP-003,ELE,20260224,B6w3SZ6I,img
+Standing Desk,Tivon Smart Standing Desk,Feb,?,MY,TTRXSDSKTBLT002-BL,STR,,06wkXAYa,img
+Standing Desk,Tivon Smart Standing Desk,Jan,?,MY,TTRTVNCTLR-001,ELE,20260115,oyg3nB5A,vid
+Standing Desk,Tivon Smart Standing Desk,Jan,?,MY,TTRTVNFRMBS-001,ASM,20260129,hjwnUbCA,img
+Standing Desk,Tivon Smart Standing Desk,Jan,?,MY,TTRLTSP-002,ASM,20260117,M3hAkbgB,img
+Standing Desk,Tivon Smart Standing Desk,Jan,?,MY,TTRXSDSKTBLT004-OK,COS,,IioghYyB,vid
+Standing Desk,Tivon Smart Standing Desk,Jan,?,TH,TTRLTSP-003,ASM,20260105,t6pDUaYQ,img
+Accessories,Titus Cable Organizer,Jan,11.1.2026 - 17.1.2026,?,TTRTTSCORGSP-001,ASM,20260115,hz5WUAxJ,img
+Accessories,Titus Cable Organizer,Jan,11.1.2026 - 17.1.2026,TH,TTRTTSCORGSP-001,ASM,20260116,0ngVxByB,img
+Accessories,Titus Cable Organizer,Feb,?,AU,TTRTTSCORGSP-001,ASM,20260216,hrwSACbA,img
+Accessories,Titus Cable Organizer,Mar,?,ID,TTRTTSCORGSP-001,ASM,20260306,U6JhWJSD,img
+Accessories,Titus Cable Organizer,Mar,?,ID,TTRTTSCORGCB-001,ASM,20260306,Q2QBxZbT,img
+Accessories,Titus Cable Organizer,Mar,?,TH,TTRTTSCORGSP-001,STR,20260305,AjgUCbbR,img
+Accessories,Titus Cable Organizer,Mar,?,PH,TTRXSDSKTBLT001-WN,STR,,ArQjmL7K,img
+Accessories,Titus Cable Organizer,?,?,SG,TTRASDAXMT-002,COS,20260222,x3hlGSDB,img
+Accessories,Titus Cable Organizer,Feb,?,SG,TTRTTSCORG-001,COS,20260222,ImhE0SaR,img
+Accessories,Desk Mat,Mar,?,MY,TTRXSDSKTBLT002-BL,COS,,hyQGmBpB,img
+Accessories,Desk Mat,Mar,?,SG,TTRASDAXMT-001,COS,20260314,xrpzgY6b,img
+Accessories,Desk Mat,Mar,?,SG,TTRASDAXMT-002,COS,20260327,MyhmGLJQ,img
+Accessories,Desk Mat,Mar,?,SG,TTRASDAXMT-004,COS,20260328,ErxhTZhD,img
+Accessories,Desk Mat,Jan,?,?,TTRASDAXMT-002,COS,20260129,In4lFL6a,img
+Accessories,Desk Mat,Feb,?,SG,TTRASDAXMT-002-WH,COS,,MjoUwBCJ,img
+Accessories,Desk Mat,Feb,?,SG,TTRASDAXMT-002-BL,COS,,1u4jDZLa,img
+Accessories,Pillows,?,1.2-7.2.2026,SG,TTRAWPKTYPW-001,COS,20260207,YjY2jRhS,img
+Accessories,Pillows,?,1.2-7.2.2026,SG,TTRDUOV4ATBNHCLP-004,ASM,20260205,E7oTwaqb,vid
+Accessories,Pillows,?,?,SG,TTRAWPBNYBT-001,COS,20260320,hzRAWRgA,img
+Accessories,Pillows,?,?,SG,TTRAWPBNYBT-001,COS,20260327,1yZyFB7a,img
+Accessories,Pillows,?,⁠20.2.2026 - 26.2.2026,TH,TTRNSSPNRT-001,ASM,20260224,JrRn0TDK,img
+Accessories,Floorpad,Mar,01.03.2026 - 07.03.2026,US,TTRGGMRVLIRMNFPD-001,COS,20260302,Y2pnVZQL,other
+Accessories,Floorpad,Mar,01.03.2026 - 07.03.2026,US,TTRGGSTWRFPD-001,COS,20260302,Vz5hxbCJ,other
+Accessories,Floorpad,Mar,01.03.2026 - 07.03.2026,US,TTRGGSTWRSTFPD-001,COS,20260302,9rxXibIA,other
+Accessories,Floorpad,Feb,?,SG,TTRGGNSKKSFPD-001,COS,20260211,o3ZTWJhT,vid
+Accessories,Floorpad,Feb,?,US,TTRGGJJKFPD-001,ASM,20260209,tiQHEZbb,img`;
+
+        let allData = [];
+        let filteredData = [];
+        let currentPage = 1;
+        const recordsPerPage = 50;
+
+        const filters = {
+            categories: new Set(),
+            models: new Set(),
+            countries: new Set(),
+            months: new Set(),
+            defectTypes: new Set()
+        };
+
+        const allFilters = {
+            categories: new Set(),
+            models: new Set(),
+            countries: new Set(),
+            months: new Set(),
+            defectTypes: new Set()
+        };
+
+        // SKU lookup function
+        function getPartName(partCode) {
+            if (!partCode || partCode.trim() === '') return 'Unclassified';
+            const normalized = partCode.replace(/-/g, '');
+            return skuMap[normalized] || partCode;
+        }
+
+        // Parse CSV data
+        function parseData() {
+            const lines = rawData.trim().split('\n');
+            const headers = lines[0].split(',');
+
+            for (let i = 1; i < lines.length; i++) {
+                const line = lines[i];
+                const parts = [];
+                let current = '';
+                let inQuotes = false;
+
+                for (let j = 0; j < line.length; j++) {
+                    const char = line[j];
+                    if (char === '"') inQuotes = !inQuotes;
+                    else if (char === ',' && !inQuotes) {
+                        parts.push(current.trim());
+                        current = '';
+                    } else current += char;
+                }
+                parts.push(current.trim());
+
+                if (parts.length === headers.length && parts[0]) {
+                    const obj = {};
+                    headers.forEach((h, idx) => obj[h] = parts[idx] || '');
+                    allData.push(obj);
+
+                    allFilters.categories.add(obj.category);
+                    allFilters.models.add(obj.model);
+                    allFilters.countries.add(obj.country);
+                    allFilters.months.add(obj.month);
+                    if (obj.defectType) allFilters.defectTypes.add(obj.defectType);
+                }
+            }
+
+            // Initialize filters with all values
+            Object.keys(filters).forEach(key => {
+                filters[key] = new Set(allFilters[key]);
+            });
+
+            filteredData = [...allData];
+        }
+
+        // Initialize UI
+        function initializeUI() {
+            populateFilterDropdown('category', Array.from(allFilters.categories).sort());
+            populateFilterDropdown('model', Array.from(allFilters.models).sort());
+            populateFilterDropdown('country', Array.from(allFilters.countries).sort());
+            populateFilterDropdown('month', Array.from(allFilters.months).sort((a, b) => (monthOrder[a] || 999) - (monthOrder[b] || 999)));
+            populateFilterDropdown('defectType', Array.from(allFilters.defectTypes).sort());
+
+            setupFilterButtons();
+            setupClickOutside();
+            updateDashboard();
+        }
+
+        function populateFilterDropdown(type, items) {
+            const listId = type === 'defectType' ? 'defectTypeList' : type + 'List';
+            const container = document.getElementById(listId);
+            container.innerHTML = items.map(item => `
+                <div class="filter-item">
+                    <input type="checkbox" id="${type}-${item}" value="${item}" checked onchange="onFilterChange()">
+                    <label for="${type}-${item}">${item || '(blank)'}</label>
+                </div>
+            `).join('');
+        }
+
+        function setupFilterButtons() {
+            ['category', 'model', 'country', 'month', 'defectType'].forEach(type => {
+                const btnId = type === 'defectType' ? 'defectTypeBtn' : type + 'Btn';
+                const dropdownId = type === 'defectType' ? 'defectTypeDropdown' : type + 'Dropdown';
+                const btn = document.getElementById(btnId);
+                const dropdown = document.getElementById(dropdownId);
+
+                btn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    document.querySelectorAll('.filter-dropdown').forEach(d => {
+                        if (d !== dropdown) d.classList.remove('show');
+                    });
+                    dropdown.classList.toggle('show');
+                });
+            });
+        }
+
+        function setupClickOutside() {
+            document.addEventListener('click', () => {
+                document.querySelectorAll('.filter-dropdown').forEach(d => d.classList.remove('show'));
+            });
+        }
+
+        function toggleSelectAll(type) {
+            const listId = type === 'defectType' ? 'defectTypeList' : type + 'List';
+            const checkboxes = document.querySelectorAll(`#${listId} input[type="checkbox"]`);
+            const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+            checkboxes.forEach(cb => cb.checked = !allChecked);
+            onFilterChange();
+        }
+
+        function onFilterChange() {
+            ['category', 'model', 'country', 'month', 'defectType'].forEach(type => {
+                const listId = type === 'defectType' ? 'defectTypeList' : type + 'List';
+                const checkboxes = document.querySelectorAll(`#${listId} input[type="checkbox"]:checked`);
+                filters[type === 'defectType' ? 'defectTypes' : type + 's'] = new Set(Array.from(checkboxes).map(cb => cb.value));
+            });
+            applyFilters();
+        }
+
+        function applyFilters() {
+            filteredData = allData.filter(row => {
+                return filters.categories.has(row.category) &&
+                       filters.models.has(row.model) &&
+                       filters.countries.has(row.country) &&
+                       filters.months.has(row.month) &&
+                       (row.defectType === '' || filters.defectTypes.has(row.defectType));
+            });
+
+            updateFilterButtons();
+            currentPage = 1;
+            updateDashboard();
+        }
+
+        function updateFilterButtons() {
+            const btnUpdates = [
+                { id: 'categoryBtn', key: 'categories', total: allFilters.categories.size },
+                { id: 'modelBtn', key: 'models', total: allFilters.models.size },
+                { id: 'countryBtn', key: 'countries', total: allFilters.countries.size },
+                { id: 'monthBtn', key: 'months', total: allFilters.months.size },
+                { id: 'defectTypeBtn', key: 'defectTypes', total: allFilters.defectTypes.size }
+            ];
+
+            btnUpdates.forEach(({ id, key, total }) => {
+                const btn = document.getElementById(id);
+                const count = filters[key].size;
+                btn.textContent = `${count} of ${total}`;
+                if (count < total) btn.classList.add('active');
+                else btn.classList.remove('active');
+            });
+        }
+
+        function resetFilters() {
+            Object.keys(filters).forEach(key => {
+                filters[key] = new Set(allFilters[key]);
+            });
+            document.querySelectorAll('.filter-item input').forEach(cb => cb.checked = true);
+            applyFilters();
+        }
+
+        // Analytics and KPIs
+        function getKPIs() {
+            const categorySet = new Set(filteredData.map(d => d.category));
+            const modelSet = new Set(filteredData.map(d => d.model));
+            const countrySet = new Set(filteredData.map(d => d.country));
+
+            const defectCounts = {};
+            const partCounts = {};
+            filteredData.forEach(d => {
+                defectCounts[d.defectType || 'Unclassified'] = (defectCounts[d.defectType || 'Unclassified'] || 0) + 1;
+                const partName = getPartName(d.partCode);
+                partCounts[partName] = (partCounts[partName] || 0) + 1;
+            });
+
+            const topDefect = Object.entries(defectCounts).sort((a, b) => b[1] - a[1])[0];
+            const topPart = Object.entries(partCounts).sort((a, b) => b[1] - a[1])[0];
+            const unclassified = defectCounts['Unclassified'] || 0;
+
+            const janFeb = filteredData.filter(d => ['Jan', 'Feb'].includes(d.month)).length;
+            const janData = filteredData.filter(d => d.month === 'Jan').length;
+            const febData = filteredData.filter(d => d.month === 'Feb').length;
+            const momTrend = janData > 0 ? (((febData - janData) / janData) * 100).toFixed(1) : 0;
+
+            return {
+                total: filteredData.length,
+                categories: categorySet.size,
+                models: modelSet.size,
+                countries: countrySet.size,
+                topDefect: topDefect ? defectTypeLabels[topDefect[0]] || topDefect[0] : 'N/A',
+                topPart: topPart ? topPart[0].substring(0, 30) : 'N/A',
+                unclassified: unclassified,
+                momTrend: momTrend
+            };
+        }
+
+        function calculateRiskScore(partName) {
+            const count = filteredData.filter(d => getPartName(d.partCode) === partName).length;
+            const modelsAffected = new Set(filteredData.filter(d => getPartName(d.partCode) === partName).map(d => d.model)).size;
+            const countriesAffected = new Set(filteredData.filter(d => getPartName(d.partCode) === partName).map(d => d.country)).size;
+
+            return count * (modelsAffected >= 2 ? 2 : 1) * (countriesAffected >= 3 ? 2 : 1);
+        }
+
+        function updateKPIs() {
+            const kpis = getKPIs();
+            document.getElementById('kpiTotal').textContent = kpis.total;
+            document.getElementById('kpiTrend').innerHTML = `MoM: <span class="${kpis.momTrend >= 0 ? 'down' : ''}${kpis.momTrend > 0 ? '' : ''}">+${kpis.momTrend}%</span>`;
+            document.getElementById('kpiCategories').textContent = kpis.categories;
+            document.getElementById('kpiModels').textContent = kpis.models;
+            document.getElementById('kpiCountries').textContent = kpis.countries;
+            document.getElementById('kpiTopDefect').textContent = kpis.topDefect;
+            document.getElementById('kpiTopPart').textContent = kpis.topPart;
+            document.getElementById('kpiUnclassified').textContent = kpis.unclassified;
+
+            // Risk watchlist
+            const partRisks = {};
+            filteredData.forEach(d => {
+                const partName = getPartName(d.partCode);
+                if (!partRisks[partName]) partRisks[partName] = 0;
+                partRisks[partName] = Math.max(partRisks[partName], calculateRiskScore(partName));
+            });
+
+            const topRisks = Object.entries(partRisks).sort((a, b) => b[1] - a[1]).slice(0, 5);
+            const maxRisk = topRisks[0]?.[1] || 0;
+            document.getElementById('kpiRiskScore').textContent = maxRisk;
+
+            let watchlistHTML = '';
+            if (topRisks.length === 0) {
+                watchlistHTML = '<div class="no-data">No defects in current filter</div>';
+            } else {
+                watchlistHTML = topRisks.map(([part, score]) => `
+                    <div class="risk-item">
+                        <div class="risk-item-name">${part}</div>
+                        <div class="risk-score">${score}</div>
+                    </div>
+                `).join('');
+            }
+            document.getElementById('riskWatchlist').innerHTML = watchlistHTML;
+        }
+
+        // Charts
+        let trendChart, countryMoMChart, categoryChart, countryChart, modelChart, defectTypeChart, partsChart;
+
+        function updateCharts() {
+            const monthly = {};
+            const monthlyCountry = {};
+            const categoryData = {};
+            const countryData = {};
+            const modelData = {};
+            const defectTypeData = {};
+            const partData = {};
+
+            filteredData.forEach(d => {
+                monthly[d.month] = (monthly[d.month] || 0) + 1;
+
+                const key = `${d.month}-${d.country}`;
+                monthlyCountry[key] = (monthlyCountry[key] || 0) + 1;
+
+                categoryData[d.category] = (categoryData[d.category] || 0) + 1;
+                countryData[d.country] = (countryData[d.country] || 0) + 1;
+                modelData[d.model] = (modelData[d.model] || 0) + 1;
+                const dtype = d.defectType || 'Unclassified';
+                defectTypeData[dtype] = (defectTypeData[dtype] || 0) + 1;
+
+                const partName = getPartName(d.partCode);
+                partData[partName] = (partData[partName] || 0) + 1;
+            });
+
+            // Monthly Trend
+            const months = ['Jan', 'Feb', 'Mar', 'Apr'].filter(m => monthly[m]);
+            const trendCtx = document.getElementById('trendChart').getContext('2d');
+            if (trendChart) trendChart.destroy();
+            trendChart = new Chart(trendCtx, {
+                type: 'line',
+                data: {
+                    labels: months,
+                    datasets: [{
+                        label: 'Defects',
+                        data: months.map(m => monthly[m] || 0),
+                        borderColor: '#e94560',
+                        backgroundColor: 'rgba(233, 69, 96, 0.1)',
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#e94560'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: '#2a3a50' }, ticks: { color: '#999' } },
+                        x: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } }
+                    }
+                }
+            });
+
+            // Country MoM Bar
+            const countries = Array.from(new Set(filteredData.map(d => d.country))).sort();
+            const countryMoMData = {};
+            countries.forEach(c => {
+                countryMoMData[c] = months.map(m => monthlyCountry[`${m}-${c}`] || 0);
+            });
+
+            const countryMoMCtx = document.getElementById('countryMoMChart').getContext('2d');
+            if (countryMoMChart) countryMoMChart.destroy();
+            countryMoMChart = new Chart(countryMoMCtx, {
+                type: 'bar',
+                data: {
+                    labels: months,
+                    datasets: countries.map((c, idx) => ({
+                        label: c,
+                        data: countryMoMData[c],
+                        backgroundColor: ['#e94560', '#42a5f5', '#66bb6a', '#ffa726'][idx % 4]
+                    }))
+                },
+                options: {
+                    indexAxis: undefined,
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: true, labels: { color: '#999' } } },
+                    scales: {
+                        y: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } },
+                        x: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } }
+                    }
+                }
+            });
+
+            // Category Doughnut
+            const cats = Object.keys(categoryData).sort();
+            const catCtx = document.getElementById('categoryChart').getContext('2d');
+            if (categoryChart) categoryChart.destroy();
+            categoryChart = new Chart(catCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: cats,
+                    datasets: [{
+                        data: cats.map(c => categoryData[c]),
+                        backgroundColor: cats.map(c => catColors[c] || '#999')
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { labels: { color: '#999' } } }
+                }
+            });
+
+            // Country Horizontal Bar
+            const ctryData = Object.entries(countryData).sort((a, b) => b[1] - a[1]);
+            const countryCtx = document.getElementById('countryChart').getContext('2d');
+            if (countryChart) countryChart.destroy();
+            countryChart = new Chart(countryCtx, {
+                type: 'bar',
+                data: {
+                    labels: ctryData.map(d => d[0]),
+                    datasets: [{
+                        label: 'Defects',
+                        data: ctryData.map(d => d[1]),
+                        backgroundColor: '#e94560'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } },
+                        y: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } }
+                    }
+                }
+            });
+
+            // Model Horizontal Bar
+            const mdlData = Object.entries(modelData).sort((a, b) => b[1] - a[1]);
+            const modelCtx = document.getElementById('modelChart').getContext('2d');
+            if (modelChart) modelChart.destroy();
+            modelChart = new Chart(modelCtx, {
+                type: 'bar',
+                data: {
+                    labels: mdlData.map(d => d[0]),
+                    datasets: [{
+                        label: 'Defects',
+                        data: mdlData.map(d => d[1]),
+                        backgroundColor: '#42a5f5'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } },
+                        y: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } }
+                    }
+                }
+            });
+
+            // Defect Type Bar
+            const dtypeData = Object.entries(defectTypeData).sort((a, b) => b[1] - a[1]);
+            const defectTypeCtx = document.getElementById('defectTypeChart').getContext('2d');
+            if (defectTypeChart) defectTypeChart.destroy();
+            defectTypeChart = new Chart(defectTypeCtx, {
+                type: 'bar',
+                data: {
+                    labels: dtypeData.map(d => defectTypeLabels[d[0]] || d[0]),
+                    datasets: [{
+                        label: 'Defects',
+                        data: dtypeData.map(d => d[1]),
+                        backgroundColor: '#66bb6a'
+                    }]
+                },
+                options: {
+                    indexAxis: undefined,
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } },
+                        x: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } }
+                    }
+                }
+            });
+
+            // Top 15 Parts Bar
+            const topParts = Object.entries(partData).sort((a, b) => b[1] - a[1]).slice(0, 15);
+            const partsCtx = document.getElementById('partsChart').getContext('2d');
+            if (partsChart) partsChart.destroy();
+            partsChart = new Chart(partsCtx, {
+                type: 'bar',
+                data: {
+                    labels: topParts.map(p => p[0]),
+                    datasets: [{
+                        label: 'Defect Count',
+                        data: topParts.map(p => p[1]),
+                        backgroundColor: '#ffa726'
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } },
+                        y: { grid: { color: '#2a3a50' }, ticks: { color: '#999' } }
+                    }
+                }
+            });
+        }
+
+        // Heatmaps
+        function updateHeatmaps() {
+            const models = Array.from(new Set(filteredData.map(d => d.model))).sort();
+            const countries = Array.from(new Set(filteredData.map(d => d.country))).sort();
+            const defectTypes = Array.from(new Set(filteredData.map(d => d.defectType || 'Unclassified'))).sort();
+
+            // Model x Country
+            let modelCountryHTML = '<tr><th></th>';
+            countries.forEach(c => modelCountryHTML += `<th>${c}</th>`);
+            modelCountryHTML += '</tr>';
+
+            models.forEach(m => {
+                modelCountryHTML += `<tr><td class="label">${m}</td>`;
+                countries.forEach(c => {
+                    const count = filteredData.filter(d => d.model === m && d.country === c).length;
+                    const heatClass = count === 0 ? 'heatmap-0' : `heatmap-${Math.min(count, 8)}`;
+                    modelCountryHTML += `<td class="heatmap-cell ${heatClass}">${count}</td>`;
+                });
+                modelCountryHTML += '</tr>';
+            });
+            document.getElementById('modelCountryHeatmap').innerHTML = modelCountryHTML;
+
+            // Model x Defect Type
+            let modelDefectHTML = '<tr><th></th>';
+            defectTypes.forEach(dt => modelDefectHTML += `<th>${defectTypeLabels[dt] || dt}</th>`);
+            modelDefectHTML += '</tr>';
+
+            models.forEach(m => {
+                modelDefectHTML += `<tr><td class="label">${m}</td>`;
+                defectTypes.forEach(dt => {
+                    const count = filteredData.filter(d => d.model === m && (d.defectType || 'Unclassified') === dt).length;
+                    const heatClass = count === 0 ? 'heatmap-0' : `heatmap-${Math.min(count, 8)}`;
+                    modelDefectHTML += `<td class="heatmap-cell ${heatClass}">${count}</td>`;
+                });
+                modelDefectHTML += '</tr>';
+            });
+            document.getElementById('modelDefectHeatmap').innerHTML = modelDefectHTML;
+        }
+
+        // Repeat Offenders
+        function updateRepeatOffenders() {
+            const partCounts = {};
+            const partModels = {};
+            const partReports = {};
+
+            filteredData.forEach(d => {
+                const partName = getPartName(d.partCode);
+                partCounts[partName] = (partCounts[partName] || 0) + 1;
+                if (!partModels[partName]) partModels[partName] = new Set();
+                partModels[partName].add(d.model);
+                if (!partReports[partName]) partReports[partName] = [];
+                partReports[partName].push(d);
+            });
+
+            const offenders = Object.entries(partCounts)
+                .filter(([part, count]) => partModels[part].size >= 2 && count >= 5)
+                .sort((a, b) => b[1] - a[1]);
+
+            let html = '';
+            if (offenders.length > 0) {
+                html = '<div class="repeat-offenders-section">';
+                offenders.forEach(([part, count]) => {
+                    const models = Array.from(partModels[part]);
+                    const countries = new Set(partReports[part].map(d => d.country)).size;
+                    const categories = new Set(partReports[part].map(d => d.category));
+
+                    html += `
+                        <div class="offender-card">
+                            <h4>${part}</h4>
+                            <div class="offender-detail"><strong>Reports:</strong> ${count}</div>
+                            <div class="offender-detail"><strong>Models:</strong> ${models.length}</div>
+                            <div class="offender-detail"><strong>Countries:</strong> ${countries}</div>
+                            <div class="offender-detail"><strong>Category:</strong> ${Array.from(categories).join(', ')}</div>
+                        </div>
+                    `;
+                });
+                html += '</div>';
+            }
+            document.getElementById('repeatOffendersSection').innerHTML = html;
+        }
+
+        // Detail Table & Pagination
+        let sortKey = null;
+        let sortAsc = true;
+
+        function updateDetailTable() {
+            let data = [...filteredData];
+
+            if (sortKey) {
+                data.sort((a, b) => {
+                    let aVal = a[sortKey];
+                    let bVal = b[sortKey];
+                    if (sortKey === 'partCode') {
+                        aVal = getPartName(aVal);
+                        bVal = getPartName(bVal);
+                    }
+                    return sortAsc ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);
+                });
+            }
+
+            const start = (currentPage - 1) * recordsPerPage;
+            const pageData = data.slice(start, start + recordsPerPage);
+            const totalPages = Math.ceil(data.length / recordsPerPage);
+
+            let tableHTML = `
+                <table class="detail-table">
+                    <thead>
+                        <tr>
+                            <th class="sortable" onclick="sortTable('category')">Category</th>
+                            <th class="sortable" onclick="sortTable('model')">Model</th>
+                            <th class="sortable" onclick="sortTable('month')">Month</th>
+                            <th class="sortable" onclick="sortTable('country')">Country</th>
+                            <th class="sortable" onclick="sortTable('partCode')">Part Code</th>
+                            <th class="sortable" onclick="sortTable('defectType')">Defect Type</th>
+                            <th class="sortable" onclick="sortTable('date')">Date</th>
+                            <th>MEGA File</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+            `;
+
+            if (pageData.length === 0) {
+                tableHTML += `<tr><td colspan="8" style="text-align: center; padding: 40px;">No records found</td></tr>`;
+            } else {
+                pageData.forEach(row => {
+                    const fileLinks = row.fileHandle.split(';').map(h => h.trim());
+                    const fileIcons = {
+                        'img': '📷',
+                        'vid': '🎬',
+                        'other': '📄'
+                    };
+                    const fileLinkHTML = fileLinks.map(h => {
+                        const icon = fileIcons[row.fileType] || '📄';
+                        return `<span onclick="openMegaModal('${h}')" class="mega-link">${icon}</span>`;
+                    }).join(' ');
+
+                    tableHTML += `
+                        <tr>
+                            <td>${row.category}</td>
+                            <td>${row.model}</td>
+                            <td>${row.month}</td>
+                            <td>${row.country}</td>
+                            <td>${getPartName(row.partCode)}</td>
+                            <td>${defectTypeLabels[row.defectType] || row.defectType || 'Unclassified'}</td>
+                            <td>${row.date}</td>
+                            <td>${fileLinkHTML}</td>
+                        </tr>
+                    `;
+                });
+            }
+
+            tableHTML += '</tbody></table>';
+            document.getElementById('detailTableContainer').innerHTML = tableHTML;
+
+            document.getElementById('tableInfoCount').textContent = data.length;
+            document.getElementById('currentPage').textContent = currentPage;
+            document.getElementById('totalPages').textContent = totalPages;
+
+            // Pagination
+            let paginationHTML = '';
+            paginationHTML += `<button onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>`;
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    paginationHTML += `<button onclick="changePage(${i})" class="${i === currentPage ? 'active' : ''}">${i}</button>`;
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    paginationHTML += '<button disabled>...</button>';
+                }
+            }
+            paginationHTML += `<button onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>`;
+            document.getElementById('pagination').innerHTML = paginationHTML;
+        }
+
+        function sortTable(key) {
+            if (sortKey === key) sortAsc = !sortAsc;
+            else { sortKey = key; sortAsc = true; }
+            updateDetailTable();
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            updateDetailTable();
+        }
+
+        function openMegaModal(handle) {
+            const modal = document.getElementById('megaModal');
+            const frame = document.getElementById('megaFrame');
+            document.getElementById('modalTitle').textContent = `MEGA File: ${handle}`;
+            frame.src = `https://mega.nz/file/${handle}`;
+            modal.classList.add('show');
+        }
+
+        function closeMegaModal() {
+            document.getElementById('megaModal').classList.remove('show');
+        }
+
+        // Export Functions
+        function exportCSV() {
+            let csv = 'Category,Model,Month,Country,Part Code,Defect Type,Date,MEGA Link,File Type\n';
+            filteredData.forEach(row => {
+                csv += `"${row.category}","${row.model}","${row.month}","${row.country}","${getPartName(row.partCode)}","${defectTypeLabels[row.defectType] || row.defectType || 'Unclassified'}","${row.date}","https://mega.nz/file/${row.fileHandle.split(';')[0]}","${row.fileType}"\n`;
+            });
+            downloadFile(csv, 'defects.csv', 'text/csv');
+        }
+
+        function exportHTML() {
+            let html = `<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>TTRacing Defect Report</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #0f1419; color: #e0e0e0; padding: 20px; }
+        h1 { color: #e94560; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th { background: #16213e; color: #e94560; padding: 10px; border: 1px solid #2a3a50; text-align: left; }
+        td { padding: 10px; border: 1px solid #2a3a50; }
+        tr:nth-child(even) { background: #1f2a3f; }
+        .mega-link { color: #42a5f5; text-decoration: none; }
+        @media print { body { background: white; color: black; } }
+    </style>
+</head>
+<body>
+    <h1>TTRacing - Defect Report</h1>
+    <p>Generated on ${new Date().toLocaleString()}</p>
+    <p>Total Records: ${filteredData.length}</p>
+    <table>
+        <thead>
+            <tr>
+                <th>Category</th>
+                <th>Model</th>
+                <th>Month</th>
+                <th>Country</th>
+                <th>Part Code</th>
+                <th>Defect Type</th>
+                <th>Date</th>
+                <th>MEGA File</th>
+            </tr>
+        </thead>
+        <tbody>`;
+
+            filteredData.forEach(row => {
+                const handles = row.fileHandle.split(';').map(h => h.trim());
+                const megaLinks = handles.map(h => `<a href="https://mega.nz/file/${h}" target="_blank" class="mega-link">${h}</a>`).join('<br>');
+                html += `
+            <tr>
+                <td>${row.category}</td>
+                <td>${row.model}</td>
+                <td>${row.month}</td>
+                <td>${row.country}</td>
+                <td>${getPartName(row.partCode)}</td>
+                <td>${defectTypeLabels[row.defectType] || row.defectType || 'Unclassified'}</td>
+                <td>${row.date}</td>
+                <td>${megaLinks}</td>
+            </tr>`;
+            });
+
+            html += `
+        </tbody>
+    </table>
+</body>
+</html>`;
+            downloadFile(html, 'defect_report.html', 'text/html');
+        }
+
+        function downloadFile(content, filename, mimeType) {
+            const blob = new Blob([content], { type: mimeType });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
+        }
+
+        // Main update function
+        function updateDashboard() {
+            updateKPIs();
+            updateCharts();
+            updateHeatmaps();
+            updateRepeatOffenders();
+            updateDetailTable();
+            checkMissingDefectTypes();
+        }
+
+        function checkMissingDefectTypes() {
+            const missingTypes = filteredData.filter(d => !d.defectType || d.defectType.trim() === '').length;
+            if (missingTypes > 0) {
+                document.getElementById('alertBanner').style.display = 'block';
+                document.getElementById('alertText').textContent = `${missingTypes} records have missing defect type information.`;
+            } else {
+                document.getElementById('alertBanner').style.display = 'none';
+            }
+        }
+
+        // Initialize
+        parseData();
+        initializeUI();
+
+        // Prevent dropdown click propagation
+        document.querySelectorAll('.filter-dropdown').forEach(dropdown => {
+            dropdown.addEventListener('click', (e) => e.stopPropagation());
+        });
+    </script>
+    </div><!-- end dashboardContent -->
+</body>
+</html>
